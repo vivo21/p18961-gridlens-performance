@@ -54,5 +54,8 @@ def test_demo_seed_is_deterministic_and_contains_no_real_identifiers():
     assert len(first["readings"]) == 16 * 6 * 30 * 24
     assert len(first["alarms"]) == 1200
     joined = repr(first)
-    for forbidden in ("@", "gmail", "1370", "1380", "1390", "password", "secret"):
+    for forbidden in ("@", "gmail", "password", "secret", "token", "http://", "https://", "192.168", "10.0.", "C:\\Users", "D:\\ClawHunt"):
         assert forbidden not in joined
+    import re
+
+    assert not re.search(r"\b1[3-9]\d{9}\b", joined)

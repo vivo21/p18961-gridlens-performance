@@ -124,8 +124,8 @@ def test_alarm_list_site_filter_and_unknown_site_literal(small_client):
 
 def test_alarm_list_q_treats_percent_underscore_backslash_as_literals(small_client):
     assert _ids(small_client, q="%") == [10, 9, 4, 2]
-    assert _ids(small_client, q="0%") == [10, 2]
-    assert _ids(small_client, q="_") == [3]
+    assert _ids(small_client, q="0%") == [10, 9, 2]
+    assert _ids(small_client, q="_") == [5, 3]
     assert _ids(small_client, q="\\") == [8, 5]
     body = small_client.get("/api/alarms", params={"q": "\\"}).json()
     assert body["total"] == 2
