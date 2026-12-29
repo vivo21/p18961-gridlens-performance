@@ -39,17 +39,19 @@ data/gridlens_demo.sqlite3   预生成的演示库（16 站 × 6 设备 × 30 �
 scripts/seed_demo.py         重新生成演示库
 ```
 
-环境要求：Python 3.10+；Node.js 20+ 与 pnpm（或 npm）。后端依赖见 `backend/requirements.txt`，前端依赖已锁定在
-`frontend/pnpm-lock.yaml`。不需要外部数据库或网络服务。
+环境要求：Python 3.10+；Node.js 20+ 与 pnpm 11。后端依赖见 `backend/requirements.txt`，前端依赖已锁定在
+`frontend/pnpm-lock.yaml`（`pnpm install --frozen-lockfile`）。不需要外部数据库或网络服务。
 
 创建虚拟环境、安装依赖并启动：
 
 ```text
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r verifier\requirements.txt
+.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 cd frontend && pnpm install --frozen-lockfile
 cd .. && .venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --app-dir backend --host 127.0.0.1 --port 8000
 ```
+
+审查方运行随题包提供的判分器时改用 `verifier\requirements.txt`（它包含后端依赖与 pytest / httpx / playwright）。
 
 构建前端后（`cd frontend && pnpm run build`，产物在 `frontend/dist`），后端会在同源 `/` 提供页面；
 未构建时 API 仍可独立工作。数据库路径可用环境变量 `GRIDLENS_DB` 指定；`create_app(db_path)` 也接受显式路径。
@@ -254,13 +256,8 @@ SQLite。`backend/app/db.py` 的 `SCHEMA_STATEMENTS` 是权威 DDL（表名、�
 
 ## 7. 验收方式
 
-在仓库根目录（判分器已就位）：
-
-```text
-.venv\Scripts\python.exe verifier\run_verifier.py
-```
-
-该入口依次执行：
+判分由外部评审环境使用随题包交付的独立判分器执行；做题者拿到的初始 workspace 不包含判分器源码。
+判分由 45 条后端检查、10 条前端组件检查和 6 条真实浏览器 E2E 检查组成：
 
 1. **后端判分**（pytest）：站点列表与看板的字面期望（含 UTC± 偏移的本地日边界、并列取前 5、空站/无读数）、
    告警列表筛选/排序/分页/`q` 字面搜索、单条与批量确认语义、并发确认、性能预算 B1–B4、空库启动与包完整性；
@@ -269,18 +266,21 @@ SQLite。`backend/app/db.py` 的 `SCHEMA_STATEMENTS` 是权威 DDL（表名、�
 3. **真实浏览器 E2E**（Playwright + Chromium/Edge）：在真实构建产物与真实 FastAPI 服务上走主视图、搜索防抖、
    翻页、批量确认、空态与错误重试，并统计浏览器实际发出的请求数。
 
-`verifier/run_verifier.py --backend-only`、`--frontend-only`、`--e2e-only` 可单独执行某个套件。
-判分只读取仓库内代码与测试数据，不访问网络以外的资源；判分库由判分器临时生成，不会修改 `data/` 下的演示库。
+判分器只读取仓库内代码与测试数据，不访问网络以外的资源；判分库由判分器临时生成，不会修改 `data/` 下的演示库。
+审查方在完整题包仓库运行 `.venv\Scripts\python.exe verifier\run_verifier.py` 即可复现全部三套检查
+（`--backend-only`、`--frontend-only`、`--e2e-only` 可单独执行）。性能预算 B1–B4 是验收的硬指标：
+任意一条超预算即该项判分失败，即使响应内容正确。
 
 ## 8. 本地自测建议
 
-- 后端：`.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -q`（初始实现会在性能预算与并发确认上失败，这是预期）。
-- 前端：`cd frontend && pnpm install --frozen-lockfile && pnpm run test:verifier`（需要先完成前端实现）。
-- 端到端：构建前端后运行 `.venv\Scripts\python.exe verifier\run_verifier.py --e2e-only`。
-- 手工启动：`GRIDLENS_AUTOSEED=1` 并用演示库路径启动后端，然后用浏览器打开 `/`。
+- 前端可见冒烟测试：`cd frontend && pnpm install --frozen-lockfile && pnpm test`。
+- 手工启动后端：按第 2 节创建虚拟环境并安装 `backend\requirements.txt` 后启动 uvicorn；
+  演示库已包含 16 个站点、96 台设备、69,120 条读数与 1,200 条告警，可直接在浏览器中打开 `/` 自测。
+- 重写演示库：`.venv\Scripts\python.exe scripts\seed_demo.py --reset`（固定种子 18961，结果确定）。
+- 交付前建议按第 4–6 节逐条对照清单与性能预算自查；判分器不在做题者 workspace 中。
 
 ## 9. 交付要求
 
-直接修改本仓库的 `backend/app/` 与 `frontend/src/`（以及 `frontend/package.json` 之外的锁定依赖保持不变）。
-完成后仓库应能：在全新 clone 上按第 2 节安装依赖并启动，`verifier/run_verifier.py` 全部通过。
+直接修改本仓库的 `backend/app/` 与 `frontend/src/`（`frontend/package.json` 的依赖与锁文件保持不变）。
+完成后仓库应能：在全新 clone 上按第 2 节安装依赖并启动，并满足第 4–6 节的全部契约与第 5 节的性能预算。
 不要在代码中写入任何真实的账号、口令或外部服务地址；演示数据全部为合成数据。
