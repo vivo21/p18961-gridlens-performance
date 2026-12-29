@@ -90,7 +90,7 @@ def main() -> int:
     if run_backend:
         results["backend"] = run(
             "backend verifier (pytest)",
-            [sys.executable, "-m", "pytest", "verifier", "--ignore=verifier/e2e", "-q", "-p", "no:cacheprovider"],
+            [sys.executable, "-m", "pytest", "verifier", "--ignore=verifier/e2e", "-p", "no:cacheprovider"],
             ROOT,
             os.environ.copy(),
         )
@@ -120,7 +120,7 @@ def main() -> int:
                     return 1
             results["e2e"] = run(
                 "browser E2E verifier (Playwright + FastAPI subprocess)",
-                [sys.executable, "-m", "pytest", "verifier/e2e", "-q", "-p", "no:cacheprovider"],
+                [sys.executable, "-m", "pytest", "verifier/e2e", "-p", "no:cacheprovider"],
                 ROOT,
                 env,
             )
