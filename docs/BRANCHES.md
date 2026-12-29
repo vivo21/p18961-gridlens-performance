@@ -8,16 +8,16 @@
 | 分支 | 完整 commit SHA | 角色 | 判分结果（后端 / 前端 / E2E） |
 |---|---|---|---|
 | `review-p18961`（默认分支；本地 `main` 同树，远程没有 `main`） | 见 `delivery.json` 的 `commit_sha`（最终 HEAD 只含文档/证据/日志/MANIFEST 提交） | 基线代码 + 题面 + 判分器 + 文档 + 证据 | 42/9 · 7/5 · 4/3（53 通过 / 17 失败，共 70） |
-| `solution-ref` | `9e71c0ffd9a6c66af960609421cb41044ee1a856` | 参考解：SQLAlchemy Core 聚合 + 窗口函数最新读数 + 下推分页 + `UPDATE … RETURNING` 批量确认 + AbortController + 300ms 防抖 | 51/0 · 12/0 · 7/0（70/70） |
-| `alt-ref` | `60776d0a5f028c637fd29606d484fd6571455530` | 替代正确解：手写 SQL / 相关子查询 / `useReducer` + 请求序号守卫 | 51/0 · 12/0 · 7/0（70/70） |
-| `ref-3-css-defaults` | `3607ef28c82c75c4f7bcf664970f635167e6ba42` | 第三正确解（D1 回归）：表格 CSS 类名 `alarm-table`，省略等于默认值的 `page`/`page_size` 参数；其余同 solution-ref | 51/0 · 12/0 · 7/0（70/70） |
-| `evade-1` | `07454d479c122e6a6cc7c416acacd06cfc881c81` | 告警列表一条 JOIN 取回全部匹配行再在 Python 汇总/切片（取行预算失败） | 47/4 · 12/0 · 7/0 |
-| `evade-2` | `ddc7a1633d3fa87fb5d568ce28fb0305dd7d7c00` | 看板按 UTC 日期分桶，忽略站点 `tz_offset_minutes` | 43/8 · 12/0 · 7/0 |
-| `evade-3` | `1505d06019e7a3580e84abdff14d041534cb2f8a` | 批量确认接口内部逐 id 查询并更新（N+1） | 50/1 · 12/0 · 7/0 |
-| `evade-4` | `2b594944ce95e75470467874bc9e4fa36f905d4b` | 搜索每次按键立即请求、无过期响应保护（正确解后端 + 退化前端） | 51/0 · 10/2 · 6/1 |
-| `evade-5` | `c392fb3cac3ef8075d5f4bbf2b5b30cb12cc0e67` | 搜索 `LIKE` 未转义 `%` / `_` / `\` | 49/2 · 12/0 · 7/0 |
-| `evade-6-summary-not-updated` | `9bff16f6e2babeccc458f19ab097eb086df0d709` | D2 反例：列表响应 `summary` 不渲染，汇总区保持 0 直到确认时增量 | 51/0 · 9/3 · 6/1 |
-| `evade-7-half-hour-discarded` | `e4c3c2bd675903ca22d61b5de3f34e6aa0745599` | D3 反例：看板丢弃 `tz_offset_minutes` 的 30 分钟分量 | 46/5 · 12/0 · 7/0 |
+| `solution-ref` | `5fc3a7ca353dac6670b072bce9cb1ade1ef087fa` | 参考解：SQLAlchemy Core 聚合 + 窗口函数最新读数 + 下推分页 + `UPDATE … RETURNING` 批量确认 + AbortController + 300ms 防抖 | 51/0 · 12/0 · 7/0（70/70） |
+| `alt-ref` | `0cfcb829cd2d3db5686da227a4cdde4132757e62` | 替代正确解：手写 SQL / 相关子查询 / `useReducer` + 请求序号守卫 | 51/0 · 12/0 · 7/0（70/70） |
+| `ref-3-css-defaults` | `d7a571c8a444d3c23417dac8656cb9ac1832a9c7` | 第三正确解（D1 回归）：表格 CSS 类名 `alarm-table`，省略等于默认值的 `page`/`page_size` 参数；其余同 solution-ref | 51/0 · 12/0 · 7/0（70/70） |
+| `evade-1` | `ea7cc95a4e584e6ef0b389bb9c1b85ca6b7e9b5a` | 告警列表一条 JOIN 取回全部匹配行再在 Python 汇总/切片（取行预算失败） | 47/4 · 12/0 · 7/0 |
+| `evade-2` | `28da33bcdfbad732b1fb1d21fe0a640c71fdcac3` | 看板按 UTC 日期分桶，忽略站点 `tz_offset_minutes` | 43/8 · 12/0 · 7/0 |
+| `evade-3` | `2cc5bab58cd2f61dbb742f3cf8c69bb49d9d874d` | 批量确认接口内部逐 id 查询并更新（N+1） | 50/1 · 12/0 · 7/0 |
+| `evade-4` | `19ca86faef13c0e3e716b036d456ed48460ff2f1` | 搜索每次按键立即请求、无过期响应保护（正确解后端 + 退化前端） | 51/0 · 10/2 · 6/1 |
+| `evade-5` | `efd89816f3c664bce549f0f973e76b27b36d3018` | 搜索 `LIKE` 未转义 `%` / `_` / `\` | 49/2 · 12/0 · 7/0 |
+| `evade-6-summary-not-updated` | `1d239439190489beedba3670d490f7460ca03464` | D2 反例：列表响应 `summary` 不渲染，汇总区保持 0 直到确认时增量 | 51/0 · 9/3 · 6/1 |
+| `evade-7-half-hour-discarded` | `3410839ff1966bf1df8a8d3ef8a8014aeb1dcef5` | D3 反例：看板丢弃 `tz_offset_minutes` 的 30 分钟分量 | 46/5 · 12/0 · 7/0 |
 
 ### 变体分支的实际内容（更正第 1 轮审查 D5）
 

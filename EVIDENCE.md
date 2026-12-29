@@ -12,16 +12,16 @@ FastAPI 0.115.14、SQLAlchemy 2.0.41、Pydantic 2.11.7、Uvicorn 0.35.0、pytest
 
 | 分支 | 最终 commit SHA | 后端 pytest | 前端 Vitest | 浏览器 E2E | 合计 | 原始输出 |
 |---|---|---|---|---|---|---|
-| `solution-ref` | `9e71c0ffd9a6c66af960609421cb41044ee1a856` | 51 通过 / 0 失败 | 12 / 0 | 7 / 0 | 70 / 0 | `evidence/verifier-solution-ref.txt` |
-| `alt-ref` | `60776d0a5f028c637fd29606d484fd6571455530` | 51 / 0 | 12 / 0 | 7 / 0 | 70 / 0 | `evidence/verifier-alt-ref.txt` |
-| `ref-3-css-defaults` | `3607ef28c82c75c4f7bcf664970f635167e6ba42` | 51 / 0 | 12 / 0 | 7 / 0 | 70 / 0 | `evidence/verifier-ref-3-css-defaults.txt` |
-| `evade-1` | `07454d479c122e6a6cc7c416acacd06cfc881c81` | 47 / 4 | 12 / 0 | 7 / 0 | 66 / 4 | `evidence/verifier-evade-1.txt` |
-| `evade-2` | `ddc7a1633d3fa87fb5d568ce28fb0305dd7d7c00` | 43 / 8 | 12 / 0 | 7 / 0 | 62 / 8 | `evidence/verifier-evade-2.txt` |
-| `evade-3` | `1505d06019e7a3580e84abdff14d041534cb2f8a` | 50 / 1 | 12 / 0 | 7 / 0 | 69 / 1 | `evidence/verifier-evade-3.txt` |
-| `evade-4` | `2b594944ce95e75470467874bc9e4fa36f905d4b` | 51 / 0 | 10 / 2 | 6 / 1 | 67 / 3 | `evidence/verifier-evade-4.txt` |
-| `evade-5` | `c392fb3cac3ef8075d5f4bbf2b5b30cb12cc0e67` | 49 / 2 | 12 / 0 | 7 / 0 | 68 / 2 | `evidence/verifier-evade-5.txt` |
-| `evade-6-summary-not-updated` | `9bff16f6e2babeccc458f19ab097eb086df0d709` | 51 / 0 | 9 / 3 | 6 / 1 | 66 / 4 | `evidence/verifier-evade-6-summary-not-updated.txt` |
-| `evade-7-half-hour-discarded` | `e4c3c2bd675903ca22d61b5de3f34e6aa0745599` | 46 / 5 | 12 / 0 | 7 / 0 | 65 / 5 | `evidence/verifier-evade-7-half-hour-discarded.txt` |
+| `solution-ref` | `5fc3a7ca353dac6670b072bce9cb1ade1ef087fa` | 51 通过 / 0 失败 | 12 / 0 | 7 / 0 | 70 / 0 | `evidence/verifier-solution-ref.txt` |
+| `alt-ref` | `0cfcb829cd2d3db5686da227a4cdde4132757e62` | 51 / 0 | 12 / 0 | 7 / 0 | 70 / 0 | `evidence/verifier-alt-ref.txt` |
+| `ref-3-css-defaults` | `d7a571c8a444d3c23417dac8656cb9ac1832a9c7` | 51 / 0 | 12 / 0 | 7 / 0 | 70 / 0 | `evidence/verifier-ref-3-css-defaults.txt` |
+| `evade-1` | `ea7cc95a4e584e6ef0b389bb9c1b85ca6b7e9b5a` | 47 / 4 | 12 / 0 | 7 / 0 | 66 / 4 | `evidence/verifier-evade-1.txt` |
+| `evade-2` | `28da33bcdfbad732b1fb1d21fe0a640c71fdcac3` | 43 / 8 | 12 / 0 | 7 / 0 | 62 / 8 | `evidence/verifier-evade-2.txt` |
+| `evade-3` | `2cc5bab58cd2f61dbb742f3cf8c69bb49d9d874d` | 50 / 1 | 12 / 0 | 7 / 0 | 69 / 1 | `evidence/verifier-evade-3.txt` |
+| `evade-4` | `19ca86faef13c0e3e716b036d456ed48460ff2f1` | 51 / 0 | 10 / 2 | 6 / 1 | 67 / 3 | `evidence/verifier-evade-4.txt` |
+| `evade-5` | `efd89816f3c664bce549f0f973e76b27b36d3018` | 49 / 2 | 12 / 0 | 7 / 0 | 68 / 2 | `evidence/verifier-evade-5.txt` |
+| `evade-6-summary-not-updated` | `1d239439190489beedba3670d490f7460ca03464` | 51 / 0 | 9 / 3 | 6 / 1 | 66 / 4 | `evidence/verifier-evade-6-summary-not-updated.txt` |
+| `evade-7-half-hour-discarded` | `3410839ff1966bf1df8a8d3ef8a8014aeb1dcef5` | 46 / 5 | 12 / 0 | 7 / 0 | 65 / 5 | `evidence/verifier-evade-7-half-hour-discarded.txt` |
 | 基线 `review-p18961`（判分器/基线代码树 `828288c…`） | 见交付回执 | 42 / 9 | 7 / 5 | 4 / 3 | 53 / 17 | `evidence/verifier-main.txt` |
 
 每条命令均由 `verifier/run_verifier.py` 在该分支 checkout 上执行（`python verifier/run_verifier.py`，exit 0 仅当三套全过）。
@@ -99,10 +99,10 @@ ack-batch-50 | POST /api/alarms/ack (50 ids, 30 open) | status=200 | statements=
 
 ## 4. 截图与 DOM 断言
 
-`scripts/shoot.py` 在 solution-ref 最终提交 `9e71c0ffd9a6c66af960609421cb41044ee1a856` 上启动真实 uvicorn + Edge 无头浏览器，
+`scripts/shoot.py` 在 solution-ref 最终提交 `5fc3a7ca353dac6670b072bce9cb1ade1ef087fa` 上启动真实 uvicorn + Edge 无头浏览器，
 逐张执行 DOM/请求断言后截图并写入 `evidence/screenshots/manifest.json`：
 
-- 11 张截图，`screenshot_count=11`、`distinct_sha256=11`，所有 `tap_expect_ok=true`，manifest 记录每张图的 caption、sha256、字节数、真实像素尺寸、视口与断言列表；`app_commit=9e71c0ffd9a6c66af960609421cb41044ee1a856`。
+- 11 张截图，`screenshot_count=11`、`distinct_sha256=11`，所有 `tap_expect_ok=true`，manifest 记录每张图的 caption、sha256、字节数、真实像素尺寸、视口与断言列表；`app_commit=5fc3a7ca353dac6670b072bce9cb1ade1ef087fa`。
 - 覆盖：主视图、搜索防抖（1 次请求、9 行）、状态筛选（15 行）、翻页第 2 页、勾选两行、批量确认成功（1 次 POST、无重拉、就地更新）、
   空态、错误态、重试恢复、末页边界（第 3/3 页 5 行、下一页禁用）、批量确认失败（提示失败、行与勾选保留）。
 - 截图为 solution-ref 参考实现界面（含汇总区数值 15/15/15 与确认后 13/17/15），脚本断言在每张图拍摄前执行，失败即 exit 1（本次 exit 0）。
