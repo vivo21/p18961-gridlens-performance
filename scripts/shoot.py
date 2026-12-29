@@ -386,17 +386,17 @@ def main() -> int:
                 lambda route: route.fulfill(status=500, content_type="application/json", body='{"detail":"boom"}'),
             )
             open_console(page, base)
-            page.get_by_label("选择告警 45").check()
+            page.get_by_label("选择告警 39").check()
             page.get_by_role("button", name="确认选中").click()
             page.wait_for_function("() => document.body.innerText.includes('确认失败，请重试')")
-            row_text = page.locator("tbody tr").filter(has=page.get_by_label("选择告警 45")).inner_text()
+            row_text = page.locator("tbody tr").filter(has=page.get_by_label("选择告警 39")).inner_text()
             assert "待确认" in row_text
-            assert page.get_by_label("选择告警 45").is_checked()
+            assert page.get_by_label("选择告警 39").is_checked()
             capture(
                 "11-ack-error.png",
                 "批量确认失败：接口返回 500 时提示「确认失败，请重试」，行保持待确认且勾选保留",
                 page,
-                ["feedback=确认失败，请重试", "row_45_status=待确认", "selection_retained=true"],
+                ["feedback=确认失败，请重试", "row_39_status=待确认", "selection_retained=true"],
             )
             context.close()
 
