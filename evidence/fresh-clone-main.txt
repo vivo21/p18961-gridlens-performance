@@ -1,0 +1,485 @@
+powershell.exe : 
+所在位置 行:1 字符: 831
++ ...  -a; $out = & powershell -ExecutionPolicy Bypass -File run.ps1 2>&1;  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[notice] A new release of pip is available: 23.0.1 -> 26.3.1
+[notice] To update, run: <clone>\.venv\Scripts\python.exe -m p
+ip install --upgrade pip
+
+===== backend verifier (pytest) =====
++ <clone>\.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -p no:cacheprovider
+.....F.F...........FFFFF...........F........F                            [100%]
+================================== FAILURES ===================================
+_________ test_batch_ack_concurrent_requests_update_each_open_id_once _________
+
+small_db = WindowsPath('<tmp>/pytest-of-<user>/pytest-855/test_batch_ack_concurrent_requ0/small.sqlite3')
+
+    def test_batch_ack_concurrent_requests_update_each_open_id_once(small_db):
+        first = support.client_for(small_db)
+        second = support.client_for(small_db)
+        payload = {"ids": [4, 8, 11]}
+    
+        def call(client):
+            return client.post("/api/alarms/ack", json=payload)
+    
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(call, first)
+            f2 = pool.submit(call, second)
+            r1, r2 = f1.result(timeout=40), f2.result(timeout=40)
+    
+        assert r1.status_code == 200, r1.text
+        assert r2.status_code == 200, r2.text
+        b1, b2 = r1.json(), r2.json()
+        updated1 = {item["id"] for item in b1["updated"]}
+        updated2 = {item["id"] for item in b2["updated"]}
+>       assert updated1.isdisjoint(updated2)
+E       assert False
+E        +  where False = <built-in method isdisjoint of set object at 0x000001671E8DC580>({4, 8, 11})
+E        +    where <built-in method isdisjoint of set object at 0x000001671E8DC580> = {4}.isdisjoint
+
+verifier\test_ack.py:120: AssertionError
+________________ test_batch_ack_scale_statement_and_row_budget ________________
+
+scale_template = WindowsPath('<tmp>/pytest-of-<user>/pytest-855/scale0/scale.sqlite3')
+tmp_path = WindowsPath('<tmp>/pytest-of-<user>/pytest-855/test_batch_ack_scale_statement0')
+
+    def test_batch_ack_scale_statement_and_row_budget(scale_template, tmp_path):
+        scale_db = support.copy_db(scale_template, tmp_path / "scale-ack.sqlite3")
+        client = support.client_for(scale_db)
+        open_ids = support.scale_open_ids(30)
+        non_open = [i for i in range(1, 2000) if i % 5 in (2, 3)][:10]
+        missing = list(range(3001, 3011))
+        ids = open_ids + non_open + missing
+        assert len(ids) == 50 and len(set(ids)) == 50
+        support.reset_metrics()
+        response = client.post("/api/alarms/ack", json={"ids": ids})
+        measured = support.metrics()
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["updated_count"] == 30
+        assert [item["id"] for item in body["updated"]] == open_ids
+        assert sorted(body["skipped_ids"]) == sorted(non_open)
+        assert sorted(body["not_found_ids"]) == missing
+>       assert measured["statements"] <= 4, f"batch ack executed {measured['statements']} SQL statements (budget 4)"
+E       AssertionError: batch ack executed 140 SQL statements (budget 4)
+E       assert 140 <= 4
+
+verifier\test_ack.py:159: AssertionError
+__________________ test_alarm_list_scale_default_page_budget __________________
+
+scale_client = <starlette.testclient.TestClient object at 0x00000167208D1F90>
+
+    def test_alarm_list_scale_default_page_budget(scale_client):
+        support.reset_metrics()
+        response = scale_client.get("/api/alarms", params={"page": 1, "page_size": 20})
+        measured = support.metrics()
+        assert response.status_code == 200
+        body = response.json()
+        assert body["total"] == 3000 and body["total_pages"] == 150
+        assert [item["id"] for item in body["items"]] == list(range(3000, 2980, -1))
+>       assert measured["statements"] <= 5, f"alarm list executed {measured['statements']} SQL statements (budget 5)"
+E       AssertionError: alarm list executed 6001 SQL statements (budget 5)
+E       assert 6001 <= 5
+
+verifier\test_alarms.py:198: AssertionError
+_________________ test_alarm_list_scale_deep_page_row_budget __________________
+
+scale_client = <starlette.testclient.TestClient object at 0x00000167208D1F90>
+
+    def test_alarm_list_scale_deep_page_row_budget(scale_client):
+        support.reset_metrics()
+        response = scale_client.get("/api/alarms", params={"page": 50, "page_size": 50})
+        measured = support.metrics()
+        assert response.status_code == 200
+        body = response.json()
+        assert body["total"] == 3000 and body["total_pages"] == 60
+        assert [item["id"] for item in body["items"][:1]] == [550]
+        assert [item["id"] for item in body["items"][-1:]] == [501]
+        assert len(body["items"]) == 50
+>       assert measured["statements"] <= 5, f"deep page executed {measured['statements']} SQL statements (budget 5)"
+E       AssertionError: deep page executed 6001 SQL statements (budget 5)
+E       assert 6001 <= 5
+
+verifier\test_alarms.py:212: AssertionError
+___________ test_alarm_list_scale_combined_filter_budget_and_oracle ___________
+
+scale_client = <starlette.testclient.TestClient object at 0x00000167208D1F90>
+
+    def test_alarm_list_scale_combined_filter_budget_and_oracle(scale_client):
+        expected_ids = _oracle_open_critical_site3()
+        support.reset_metrics()
+        response = scale_client.get(
+            "/api/alarms",
+            params={"status": "open", "severity": "critical", "site_id": 3, "page": 1, "page_size": 100},
+        )
+        measured = support.metrics()
+        assert response.status_code == 200
+        body = response.json()
+        assert body["total"] == len(expected_ids)
+        assert [item["id"] for item in body["items"]] == expected_ids[:100]
+        assert all(item["status"] == "open" and item["severity"] == "critical" and item["site_id"] == 3 for item in body["items"])
+>       assert measured["statements"] <= 5, f"filtered list executed {measured['statements']} SQL statements (budget 5)"
+E       AssertionError: filtered list executed 6001 SQL statements (budget 5)
+E       assert 6001 <= 5
+
+verifier\test_alarms.py:241: AssertionError
+_______ test_alarm_list_scale_status_filter_budget_with_large_match_set _______
+
+scale_client = <starlette.testclient.TestClient object at 0x00000167208D1F90>
+
+    def test_alarm_list_scale_status_filter_budget_with_large_match_set(scale_client):
+        expected_open = [i for i in range(3000, 0, -1) if i % 5 in (0, 1)]
+        support.reset_metrics()
+        response = scale_client.get("/api/alarms", params={"status": "open", "page": 1, "page_size": 20})
+        measured = support.metrics()
+        assert response.status_code == 200
+        body = response.json()
+        assert body["total"] == len(expected_open) == 1200
+        assert [item["id"] for item in body["items"]] == expected_open[:20]
+        assert body["summary"] == {"open": 1200, "acked": 1200, "resolved": 600}
+>       assert measured["statements"] <= 5, f"status-filtered list executed {measured['statements']} SQL statements (budget 5)"
+E       AssertionError: status-filtered list executed 6001 SQL statements (budget 5)
+E       assert 6001 <= 5
+
+verifier\test_alarms.py:255: AssertionError
+____________________ test_alarm_list_scale_search_q_budget ____________________
+
+scale_client = <starlette.testclient.TestClient object at 0x00000167208D1F90>
+
+    def test_alarm_list_scale_search_q_budget(scale_client):
+        # Message template index i % 8 == 0 is "������¶ȹ���".
+    
+        expected_total = sum(1 for i in range(1, 3001) if i % 8 == 0)
+        expected_first = [i for i in range(3000, 0, -1) if i % 8 == 0][:20]
+        support.reset_metrics()
+        response = scale_client.get("/api/alarms", params={"q": "�����", "page_size": 20})
+        measured = support.metrics()
+        assert response.status_code == 200
+        body = response.json()
+        assert body["total"] == expected_total == 375
+        assert [item["id"] for item in body["items"]] == expected_first
+>       assert measured["statements"] <= 5, f"search list executed {measured['statements']} SQL statements (budget 5)"
+E       AssertionError: search list executed 6001 SQL statements (budget 5)
+E       assert 6001 <= 5
+
+verifier\test_alarms.py:271: AssertionError
+________________ test_dashboard_scale_statement_and_row_budget ________________
+
+scale_client = <starlette.testclient.TestClient object at 0x00000167208D1F90>
+
+    def test_dashboard_scale_statement_and_row_budget(scale_client):
+        support.reset_metrics()
+        response = scale_client.get("/api/sites/3/dashboard", params={"days": 31})
+        measured = support.metrics()
+        assert response.status_code == 200
+>       assert measured["statements"] <= 8, f"dashboard executed {measured['statements']} SQL statements (budget 8)"
+E       AssertionError: dashboard executed 11 SQL statements (budget 8)
+E       assert 11 <= 8
+
+verifier\test_dashboard.py:178: AssertionError
+__________________ test_sites_scale_statement_and_row_budget __________________
+
+scale_client = <starlette.testclient.TestClient object at 0x00000167208D1F90>
+
+    def test_sites_scale_statement_and_row_budget(scale_client):
+        support.reset_metrics()
+        response = scale_client.get("/api/sites")
+        measured = support.metrics()
+        assert response.status_code == 200
+        assert len(response.json()) == 24
+>       assert measured["statements"] <= 4, f"GET /api/sites executed {measured['statements']} SQL statements (budget 4)"
+E       AssertionError: GET /api/sites executed 241 SQL statements (budget 4)
+E       assert 241 <= 4
+
+verifier\test_sites.py:51: AssertionError
+============================== warnings summary ===============================
+verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
+  <clone>\.venv\lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED verifier/test_ack.py::test_batch_ack_concurrent_requests_update_each_open_id_once
+FAILED verifier/test_ack.py::test_batch_ack_scale_statement_and_row_budget - ...
+FAILED verifier/test_alarms.py::test_alarm_list_scale_default_page_budget - A...
+FAILED verifier/test_alarms.py::test_alarm_list_scale_deep_page_row_budget - ...
+FAILED verifier/test_alarms.py::test_alarm_list_scale_combined_filter_budget_and_oracle
+FAILED verifier/test_alarms.py::test_alarm_list_scale_status_filter_budget_with_large_match_set
+FAILED verifier/test_alarms.py::test_alarm_list_scale_search_q_budget - Asser...
+FAILED verifier/test_dashboard.py::test_dashboard_scale_statement_and_row_budget
+FAILED verifier/test_sites.py::test_sites_scale_statement_and_row_budget - As...
+9 failed, 36 passed, 1 warning in 14.39s
+----- backend verifier (pytest): exit 1 -----
+
+===== pnpm install --frozen-lockfile =====
++ node pnpm install --frozen-lockfile
+[WARN] The store at <user>\AppData\Local\pnpm\store\v11 is not used because packages cannot be hard linked from it into this project. Using the store at D:\.pnpm-store\v11 instead. Set storeDir to choose the store.
+✓ Lockfile passes supply-chain policies (verified 45m ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +167
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: D:\.pnpm-store\v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 167, reused 167, downloaded 0, added 135
+Progress: resolved 167, reused 167, downloaded 0, added 167, done
+.../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js
+.../esbuild@0.21.5/node_modules/esbuild postinstall: Done
+
+dependencies:
++ react 18.3.1
++ react-dom 18.3.1
+
+devDependencies:
++ @testing-library/react 16.1.0
++ @types/react 18.3.12
++ @types/react-dom 18.3.1
++ @vitejs/plugin-react 4.3.4
++ jsdom 25.0.1
++ typescript 5.7.2
++ vite 5.4.14
++ vitest 2.1.9
+
+Done in 2.4s using pnpm v11.28.5
+----- pnpm install --frozen-lockfile: exit 0 -----
+
+===== frontend verifier (vitest + jsdom) =====
++ node pnpm exec vitest run --config vitest.verifier.config.ts
+
+ RUN  v2.1.9 <clone>/frontend
+
+ ❯ __verifier__/initial-load.test.tsx (1 test | 1 failed) 48ms
+   × 首屏加载 > 只发出站点与告警列表各一次请求，不为每行再取详情，并渲染中文表格 47ms
+     → expected [ { url: URL{ …(1) }, …(3) }, …(1) ] to have a length of +0 but got 2
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 63ms
+ ❯ __verifier__/search-debounce.test.tsx (1 test | 1 failed) 72ms
+   × 搜索防抖 > 连续输入只在停止 300 毫秒后发出一次告警列表请求，参数为最后输入 71ms
+     → expected [ { url: URL{ …(1) }, …(3) }, …(3) ] to have a length of 1 but got 4
+ ❯ __verifier__/stale-response.test.tsx (1 test | 1 failed) 84ms
+   × 过期响应 > 较早请求的响应晚到时不会覆盖较新查询的结果 83ms
+     → expected '光伏运维告警中心全部站点青岚光伏站赤沙光伏站全部状态待确认已确认已解决全部…' to contain '贝塔告警'
+ ✓ __verifier__/states.test.tsx (3 tests) 144ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 149ms
+ ❯ __verifier__/batch-ack.test.tsx (2 tests | 2 failed) 166ms
+   × 批量确认 > 只发一次批量确认请求，就地更新行与反馈，不重拉列表 131ms
+     → expected [] to have a length of 1 but got +0
+   × 批量确认 > 确认失败时提示失败、保留行状态与勾选，且仍只发一次批量请求 34ms
+     → expected [] to have a length of 1 but got +0
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  __verifier__/batch-ack.test.tsx > 批量确认 > 只发一次批量确认请求，就地更新行与反馈，不重拉列表
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ __verifier__/batch-ack.test.tsx:53:24
+     51|     const batchPosts = calls.filter((call) => call.method === 'POST' &…
+     52|     const singlePosts = calls.filter((call) => call.method === 'POST' …
+     53|     expect(batchPosts).toHaveLength(1)
+       |                        ^
+     54|     expect(singlePosts).toHaveLength(0)
+     55|     expect(batchPosts[0].body).toEqual({ ids: [101] })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  __verifier__/batch-ack.test.tsx > 批量确认 > 确认失败时提示失败、保留行状态与勾选，且仍只发一次批量请求
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ __verifier__/batch-ack.test.tsx:86:24
+     84|     const batchPosts = calls.filter((call) => call.method === 'POST' &…
+     85|     const singlePosts = calls.filter((call) => call.method === 'POST' …
+     86|     expect(batchPosts).toHaveLength(1)
+       |                        ^
+     87|     expect(singlePosts).toHaveLength(0)
+     88|     expect(rootText()).toContain('确认失败，请重试')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  __verifier__/initial-load.test.tsx > 首屏加载 > 只发出站点与告警列表各一次请求，不为每行再取详情，并渲染中文表格
+AssertionError: expected [ { url: URL{ …(1) }, …(3) }, …(1) ] to have a length of +0 but got 2
+
+- Expected
++ Received
+
+- 0
++ 2
+
+ ❯ __verifier__/initial-load.test.tsx:28:32
+     26|     expect(alarmListCalls(calls)).toHaveLength(1)
+     27|     expect(calls.filter((call) => call.url.pathname === '/api/sites'))…
+     28|     expect(detailCalls(calls)).toHaveLength(0)
+       |                                ^
+     29|     expect(calls).toHaveLength(2)
+     30| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  __verifier__/search-debounce.test.tsx > 搜索防抖 > 连续输入只在停止 300 毫秒后发出一次告警列表请求，参数为最后输入
+AssertionError: expected [ { url: URL{ …(1) }, …(3) }, …(3) ] to have a length of 1 but got 4
+
+- Expected
++ Received
+
+- 1
++ 4
+
+ ❯ __verifier__/search-debounce.test.tsx:42:35
+     40|     act(() => { vi.advanceTimersByTime(299) })
+     41|     await flush()
+     42|     expect(alarmListCalls(calls)).toHaveLength(1)
+       |                                   ^
+     43| 
+     44|     act(() => { vi.advanceTimersByTime(1) })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  __verifier__/stale-response.test.tsx > 过期响应 > 较早请求的响应晚到时不会覆盖较新查询的结果
+AssertionError: expected '光伏运维告警中心全部站点青岚光伏站赤沙光伏站全部状态待确认已确认已解决全部…' to contain '贝塔告警'
+
+Expected: "贝塔告警"
+Received: "光伏运维告警中心全部站点青岚光伏站赤沙光伏站全部状态待确认已确认已解决全部级别严重警告提示待确认1已确认0已解决0确认选中选择告警编号站点设备级别内容状态发生时间201青岚光伏站SN-0001警告阿尔法告警待确认20
+26-01-02T10:00:00Z上一页第 1 / 1 页下一页"
+
+ ❯ __verifier__/stale-response.test.tsx:72:24
+     70|     pending[0].room.resolve(jsonResponse(pageOf([ITEM_ALPHA])))
+     71|     await flush()
+     72|     expect(rootText()).toContain('贝塔告警')
+       |                        ^
+     73|     expect(rootText()).not.toContain('阿尔法告警')
+     74|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+ Test Files  4 failed | 3 passed (7)
+      Tests  5 failed | 5 passed (10)
+   Start at  18:29:44
+   Duration  1.65s (transform 208ms, setup 1.70s, collect 769ms, tests 726ms, environment 5.24s, prepare 878ms)
+
+----- frontend verifier (vitest + jsdom): exit 1 -----
+
+===== frontend build =====
++ node pnpm run build
+$ tsc --noEmit && vite build
+vite v5.4.14 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.31 kB
+dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
+dist/assets/index-BPILTBTE.js   147.45 kB │ gzip: 47.68 kB
+✓ built in 380ms
+----- frontend build: exit 0 -----
+
+===== browser E2E verifier (Playwright + FastAPI subprocess) =====
++ <clone>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
+FF.F..                                                                   [100%]
+================================== FAILURES ===================================
+_________ test_e2e_initial_load_issues_one_site_and_one_list_request __________
+
+e2e_server = 'http://127.0.0.1:51626'
+page = <Page url='http://127.0.0.1:51626/'>
+
+    def test_e2e_initial_load_issues_one_site_and_one_list_request(e2e_server, page):
+        records: list[tuple[str, str]] = []
+        page.on("request", lambda request: records.append((request.method, request.url)))
+        _open_console(page, e2e_server)
+        page.wait_for_timeout(500)
+    
+        lists = _list_gets(records)
+        assert len(lists) == 1, f"expected exactly one alarm list request on load, got {lists}"
+        sites = [url for method, url in _api(records) if urlparse(url).path == "/api/sites"]
+        assert len(sites) == 1, f"expected exactly one site request on load, got {sites}"
+>       assert _detail_gets(records) == [], "initial load must not fetch per-row alarm details"
+E       AssertionError: initial load must not fetch per-row alarm details
+E       assert ['http://127....arms/40', ...] == []
+E         
+E         Left contains 20 more items, first extra item: 'http://127.0.0.1:51626/api/alarms/45'
+E         Use -v to get more diff
+
+verifier\e2e\test_e2e_console.py:46: AssertionError
+______ test_e2e_search_debounce_sends_a_single_request_with_latest_query ______
+
+e2e_server = 'http://127.0.0.1:62614'
+page = <Page url='http://127.0.0.1:62614/'>
+
+    def test_e2e_search_debounce_sends_a_single_request_with_latest_query(e2e_server, page):
+        _open_console(page, e2e_server)
+        records: list[tuple[str, str]] = []
+        page.on("request", lambda request: records.append((request.method, request.url)))
+    
+        search = page.get_by_label("�����澯���ݻ��豸���к�")
+        search.click()
+        search.press_sequentially("�����", delay=70)
+        page.wait_for_timeout(1500)
+    
+        lists = _list_gets(records)
+>       assert len(lists) == 1, f"debounced search must issue exactly one list request, got {len(lists)}"
+E       AssertionError: debounced search must issue exactly one list request, got 3
+E       assert 3 == 1
+E        +  where 3 = len(['http://127.0.0.1:62614/api/alarms?q=%E9%80%86&page=1&page_size=20', 'http://127.0.0.1:62614/api/alarms?q=%E9%80%86%E5%8F%98&page=1&page_size=20', 'http://127.0.0.1:62614/api/alarms?q=%E9%80%86%E5%8F%98%E5%99%A8&page=1&page_size=20'])
+
+verifier\e2e\test_e2e_console.py:68: AssertionError
+______ test_e2e_batch_ack_sends_one_post_updates_rows_without_relisting _______
+
+e2e_server = 'http://127.0.0.1:61008'
+page = <Page url='http://127.0.0.1:61008/'>
+
+    def test_e2e_batch_ack_sends_one_post_updates_rows_without_relisting(e2e_server, page):
+        _open_console(page, e2e_server)
+        records: list[tuple[str, str]] = []
+        page.on("request", lambda request: records.append((request.method, request.url)))
+    
+        page.get_by_label("ѡ��澯 45").check()
+        page.get_by_label("ѡ��澯 42").check()
+        button = page.get_by_role("button", name="ȷ��ѡ��")
+        assert button.is_enabled()
+        button.click()
+        page.wait_for_function("() => document.body.innerText.includes('��ȷ�� 2 ���澯')")
+        page.wait_for_timeout(600)
+    
+        batch_posts = [
+            url
+            for method, url in _api(records)
+            if method == "POST" and urlparse(url).path == "/api/alarms/ack"
+        ]
+        single_posts = [
+            url
+            for method, url in _api(records)
+            if method == "POST" and re.match(r"^/api/alarms/\d+/ack$", urlparse(url).path)
+        ]
+>       assert len(batch_posts) == 1, f"batch ack must send one POST /api/alarms/ack, got {batch_posts}"
+E       AssertionError: batch ack must send one POST /api/alarms/ack, got []
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+verifier\e2e\test_e2e_console.py:124: AssertionError
+=========================== short test summary info ===========================
+FAILED verifier/e2e/test_e2e_console.py::test_e2e_initial_load_issues_one_site_and_one_list_request
+FAILED verifier/e2e/test_e2e_console.py::test_e2e_search_debounce_sends_a_single_request_with_latest_query
+FAILED verifier/e2e/test_e2e_console.py::test_e2e_batch_ack_sends_one_post_updates_rows_without_relisting
+3 failed, 3 passed in 22.84s
+----- browser E2E verifier (Playwright + FastAPI subprocess): exit 1 -----
+
+===== verifier summary =====
+backend: FAIL (exit 1)
+pnpm-install: PASS (exit 0)
+frontend: FAIL (exit 1)
+frontend-build: PASS (exit 0)
+e2e: FAIL (exit 1)
+RESULT: 3 suite(s)/step(s) failed

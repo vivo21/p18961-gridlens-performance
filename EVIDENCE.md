@@ -101,10 +101,24 @@ ack-batch-50 | POST /api/alarms/ack (50 ids, 30 open) | status=200 | statements=
 
 ## 5. 全新 clone 与独立复跑
 
-`evidence/fresh-clone-main.txt`、`evidence/fresh-clone-solution-patch.txt`、`evidence/fresh-clone-alt-patch.txt`
-记录在 `review-p18961` 的初始提交（与最终 HEAD 仅差文档/证据文件）上从 GitHub 匿名 clone 到空目录后的实际输出：
-主分支基线按预期 44/17；在 clone 上 `git apply solution/optimize.patch` 后三套全过 61/0；`git apply alt/fix.patch` 后三套全过 61/0。
-最终 HEAD 上由任务执行方复跑同一组命令的结果记录在任务交接 `selfcheck.md`。
+从 GitHub **匿名 clone**（`GIT_TERMINAL_PROMPT=0`，默认分支 `review-p18961`）到空目录，实测 commit
+`40179ca475b442744da7da8181eb29d360c9718b`（与最终 HEAD 仅差本节引用的新日志、`workspace-check.txt`、`MANIFEST.sha256` 与本段文档）：
+
+- 直接执行 `run.ps1`（自建 `.venv`、安装 `verifier/requirements.txt`、`pnpm install --frozen-lockfile`、构建与三套判分）：exit 1，
+  后端 `9 failed, 36 passed`、前端 `5 failed / 5 passed`、E2E `3 failed / 3 passed`（合计 44 通过 / 17 失败，符合基线预期）→
+  `evidence/fresh-clone-main.txt`。
+- `git apply --check solution/optimize.patch` exit 0、`git apply solution/optimize.patch` exit 0 → 同一 clone 上
+  `python verifier/run_verifier.py` exit 0：`45 passed`、`Tests 10 passed (10)`、`6 passed`、`RESULT: ALL SUITES PASSED` →
+  `evidence/fresh-clone-solution-patch.txt`。
+- `git checkout -- .` 后用 `alt/fix.patch` 重复：`git apply --check` / `apply` 均 exit 0 → `45 passed`、`10 passed`、`6 passed`、
+  `RESULT: ALL SUITES PASSED` → `evidence/fresh-clone-alt-patch.txt`。
+
+干净 workspace 仓库 `vivo21/p18961-gridlens-workspace` 的 `workspace` 分支（commit `eef0b150d155586a0234d78b4d0d5a7e26479469`）
+匿名 clone 后：`pnpm install --frozen-lockfile` exit 0、`pnpm test` 1 passed、`pnpm build` exit 0、
+`pip install backend/requirements.txt` exit 0；`GRIDLENS_AUTOSEED=1` 启动 uvicorn 后 `/api/health` 返回 `{"status":"ok"}`、
+`/api/sites` 16 站、`/api/alarms` `total=1200`、首页含标题且 `/` 返回 200 → `evidence/workspace-check.txt`。
+
+最终交付 HEAD 上由任务执行方再跑一次 GitHub 匿名 clone 的基线与参考解复验，原始输出记录在任务交接 `selfcheck.md`。
 
 ## 6. 内容门禁与自述一致性
 
