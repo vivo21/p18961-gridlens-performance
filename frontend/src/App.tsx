@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ackSingle, fetchAlarmDetail, fetchAlarms, fetchSites } from './api'
+import { ackBatch, fetchAlarms, fetchSites } from './api'
 import type { AlarmItem, AlarmSummary, Site } from './types'
 
 const PAGE_SIZE = 20
@@ -39,6 +39,7 @@ export default function App() {
       .catch(() => undefined)
   }, [])
 
+  // 规避样本：每次按键立即请求，且不中止、不丢弃过期响应。
   useEffect(() => {
     setLoading(true)
     setError(false)
@@ -50,10 +51,8 @@ export default function App() {
       page,
       pageSize: PAGE_SIZE,
     })
-      .then(async (data) => {
-        // 基线实现：列表返回后逐行再取详情
-        const detailed = await Promise.all(data.items.map((item) => fetchAlarmDetail(item.id)))
-        setItems(detailed)
+      .then((data) => {
+        setItems(data.items)
         setSummary(data.summary)
         setTotalPages(data.total_pages)
         setLoading(false)
@@ -82,12 +81,16 @@ export default function App() {
     setFeedback('')
     const ids = Array.from(selected).sort((a, b) => a - b)
     try {
-      for (const id of ids) {
-        await ackSingle(id)
-      }
+      const result = await ackBatch(ids)
+      const updatedById = new Map(result.updated.map((item) => [item.id, item]))
+      setItems((previous) => previous.map((item) => updatedById.get(item.id) ?? item))
+      setSummary((previous) => ({
+        open: Math.max(0, previous.open - result.updated_count),
+        acked: previous.acked + result.updated_count,
+        resolved: previous.resolved,
+      }))
       setSelected(new Set())
-      setFeedback(`已确认 ${ids.length} 条告警`)
-      setReloadToken((value) => value + 1)
+      setFeedback(`已确认 ${result.updated_count} 条告警`)
     } catch {
       setFeedback('确认失败，请重试')
     } finally {

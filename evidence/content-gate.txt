@@ -1,7 +1,0 @@
-﻿files_scanned=105
-key_check=checked
-exact_clawhunt_api_key_hits=0
-token_pattern_hits=0
-local_path_hits=0
-forbidden_word_hits=0
-content-gate=PASS
