@@ -1,8 +1,0 @@
-﻿alarm-deep | GET /api/alarms | status=200 | statements=3 | rows=54
-alarms-default | GET /api/alarms | status=200 | statements=3 | rows=24
-alarms-status-open | GET /api/alarms | status=200 | statements=3 | rows=24
-alarms-combined | GET /api/alarms | status=200 | statements=3 | rows=8
-alarms-search | GET /api/alarms | status=200 | statements=3 | rows=24
-dashboard-31d | GET /api/sites/3/dashboard | status=200 | statements=5 | rows=40
-sites | GET /api/sites | status=200 | statements=1 | rows=24
-ack-batch-50 | POST /api/alarms/ack (50 ids, 30 open) | status=200 | statements=2 | rows=70

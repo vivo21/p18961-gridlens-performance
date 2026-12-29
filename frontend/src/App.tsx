@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ackSingle, fetchAlarmDetail, fetchAlarms, fetchSites } from './api'
+import { ackBatch, fetchAlarms, fetchSites } from './api'
 import type { AlarmItem, AlarmSummary, Site } from './types'
 
 const PAGE_SIZE = 20
@@ -26,6 +26,7 @@ export default function App() {
   const [status, setStatus] = useState('')
   const [severity, setSeverity] = useState('')
   const [q, setQ] = useState('')
+  const [debouncedQ, setDebouncedQ] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
@@ -39,30 +40,44 @@ export default function App() {
       .catch(() => undefined)
   }, [])
 
+  // 搜索输入停止 300 毫秒后才提交查询，并把页码重置为 1。
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQ(q)
+      setPage(1)
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [q])
+
+  useEffect(() => {
+    const controller = new AbortController()
     setLoading(true)
     setError(false)
-    fetchAlarms({
-      siteId: siteId ? Number(siteId) : undefined,
-      status: status || undefined,
-      severity: severity || undefined,
-      q: q || undefined,
-      page,
-      pageSize: PAGE_SIZE,
-    })
-      .then(async (data) => {
-        // 基线实现：列表返回后逐行再取详情
-        const detailed = await Promise.all(data.items.map((item) => fetchAlarmDetail(item.id)))
-        setItems(detailed)
+    fetchAlarms(
+      {
+        siteId: siteId ? Number(siteId) : undefined,
+        status: status || undefined,
+        severity: severity || undefined,
+        q: debouncedQ || undefined,
+        page,
+        pageSize: PAGE_SIZE,
+      },
+      controller.signal,
+    )
+      .then((data) => {
+        if (controller.signal.aborted) return
+        setItems(data.items)
         setSummary(data.summary)
         setTotalPages(data.total_pages)
         setLoading(false)
       })
       .catch(() => {
+        if (controller.signal.aborted) return
         setError(true)
         setLoading(false)
       })
-  }, [siteId, status, severity, q, page, reloadToken])
+    return () => controller.abort()
+  }, [siteId, status, severity, debouncedQ, page, reloadToken])
 
   function toggleRow(id: number) {
     setSelected((previous) => {
@@ -82,12 +97,16 @@ export default function App() {
     setFeedback('')
     const ids = Array.from(selected).sort((a, b) => a - b)
     try {
-      for (const id of ids) {
-        await ackSingle(id)
-      }
+      const result = await ackBatch(ids)
+      const updatedById = new Map(result.updated.map((item) => [item.id, item]))
+      setItems((previous) => previous.map((item) => updatedById.get(item.id) ?? item))
+      setSummary((previous) => ({
+        open: Math.max(0, previous.open - result.updated_count),
+        acked: previous.acked + result.updated_count,
+        resolved: previous.resolved,
+      }))
       setSelected(new Set())
-      setFeedback(`已确认 ${ids.length} 条告警`)
-      setReloadToken((value) => value + 1)
+      setFeedback(`已确认 ${result.updated_count} 条告警`)
     } catch {
       setFeedback('确认失败，请重试')
     } finally {
@@ -125,7 +144,7 @@ export default function App() {
         <input
           aria-label="搜索告警内容或设备序列号"
           value={q}
-          onChange={(event) => { setQ(event.target.value); setPage(1) }}
+          onChange={(event) => setQ(event.target.value)}
         />
       </section>
 
@@ -154,7 +173,7 @@ export default function App() {
       ) : items.length === 0 ? (
         <p className="state">暂无告警</p>
       ) : (
-        <table className="alarms">
+        <table className="alarm-table">
           <thead>
             <tr>
               <th>选择</th>

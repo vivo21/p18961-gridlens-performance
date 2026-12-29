@@ -15,8 +15,9 @@ export function alarmQueryString(query: AlarmQuery): string {
   if (query.status) params.set('status', query.status)
   if (query.severity) params.set('severity', query.severity)
   if (query.q) params.set('q', query.q)
-  params.set('page', String(query.page))
-  params.set('page_size', String(query.pageSize))
+  // Omit parameters that equal the server defaults (page=1, page_size=20).
+  if (query.page !== 1) params.set('page', String(query.page))
+  if (query.pageSize !== 20) params.set('page_size', String(query.pageSize))
   return params.toString()
 }
 
