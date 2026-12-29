@@ -14,6 +14,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "MANIFEST.sha256"
+# The manifest cannot hash itself, and the manifest-check log is the output of
+# checking this very manifest, so both are excluded from the entry set.
+EXCLUDED = {"MANIFEST.sha256", "evidence/manifest-check.txt"}
 
 
 def tracked_files() -> list[str]:
@@ -21,7 +24,7 @@ def tracked_files() -> list[str]:
         ["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True
     )
     names = completed.stdout.decode("utf-8").split("\0")
-    return sorted(name for name in names if name and name != "MANIFEST.sha256")
+    return sorted(name for name in names if name and name not in EXCLUDED)
 
 
 def digest(path: pathlib.Path) -> str:

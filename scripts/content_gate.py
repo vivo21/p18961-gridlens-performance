@@ -35,9 +35,13 @@ TOKEN_PATTERNS = {
 
 LOCAL_PATH_PATTERNS = {
     "windows_user_profile": re.compile(r"[A-Za-z]:\\Users\\[A-Za-z0-9_.-]+"),
+    "windows_user_profile_fwd": re.compile(r"[A-Za-z]:/Users/[A-Za-z0-9_.-]+"),
     "clawhunt_workspace": re.compile(r"D:\\ClawHunt"),
+    "clawhunt_workspace_fwd": re.compile(r"D:/ClawHunt"),
     "strata_toolchain": re.compile(r"D:\\Strata"),
+    "strata_toolchain_fwd": re.compile(r"D:/Strata"),
     "dsh_runtime": re.compile(r"D:\\Software\\DSH"),
+    "dsh_runtime_fwd": re.compile(r"D:/Software/DSH"),
     "local_user_hzj": re.compile(r"\bHzj\b"),
 }
 
@@ -46,6 +50,10 @@ FORBIDDEN_WORDS = {
     "lorem": re.compile(r"lorem", re.IGNORECASE),
     "zhanwei": re.compile("占位"),
 }
+# The word scan targets candidate-facing prose. The scanner itself and the
+# package test that enumerates these words as forbidden patterns are skipped,
+# as are unified diff files (code identifiers are not proposal prose).
+WORD_SCAN_SKIP = {"scripts/content_gate.py", "verifier/test_package.py"}
 
 
 def tracked_files() -> list[str]:
@@ -97,6 +105,8 @@ def main() -> int:
             if pattern.search(text):
                 local_hits.append(f"{name}:{label}")
         for label, pattern in FORBIDDEN_WORDS.items():
+            if name in WORD_SCAN_SKIP or name.endswith(".patch"):
+                continue
             if pattern.search(text):
                 word_hits.append(f"{name}:{label}")
 

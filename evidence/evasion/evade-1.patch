@@ -1,0 +1,709 @@
+diff --git a/backend/app/db.py b/backend/app/db.py
+index 01a2dbb..62dbb06 100644
+--- a/backend/app/db.py
++++ b/backend/app/db.py
+@@ -48,8 +48,13 @@ SCHEMA_STATEMENTS: tuple[str, ...] = (
+     """,
+ )
+ 
+-# Baseline ships only the implicit primary-key and UNIQUE indexes.
+-INDEX_STATEMENTS: tuple[str, ...] = ()
++INDEX_STATEMENTS: tuple[str, ...] = (
++    "CREATE INDEX IF NOT EXISTS ix_devices_site_id ON devices(site_id)",
++    "CREATE INDEX IF NOT EXISTS ix_readings_device_ts_id ON readings(device_id, ts DESC, id DESC)",
++    "CREATE INDEX IF NOT EXISTS ix_alarms_device_id ON alarms(device_id)",
++    "CREATE INDEX IF NOT EXISTS ix_alarms_status_opened_id ON alarms(status, opened_at DESC, id DESC)",
++    "CREATE INDEX IF NOT EXISTS ix_alarms_severity_opened_id ON alarms(severity, opened_at DESC, id DESC)",
++)
+ 
+ 
+ def default_db_path() -> Path:
+diff --git a/backend/app/routes_alarms.py b/backend/app/routes_alarms.py
+index f1b530c..44bdbce 100644
+--- a/backend/app/routes_alarms.py
++++ b/backend/app/routes_alarms.py
+@@ -1,4 +1,4 @@
+-"""Alarm list, detail and acknowledgement endpoints (baseline implementation)."""
++"""Alarm list, detail and acknowledgement endpoints (reference solution)."""
+ from __future__ import annotations
+ 
+ import math
+@@ -6,7 +6,7 @@ from typing import Literal, Optional
+ 
+ from fastapi import APIRouter, HTTPException, Query, Request
+ from pydantic import BaseModel, Field
+-from sqlalchemy import select
++from sqlalchemy import func, or_, select, update
+ 
+ from .models import Alarm, Device, Site
+ from .timeutil import utc_now_iso
+@@ -21,21 +21,56 @@ class AckBatchIn(BaseModel):
+     ids: list[int] = Field(min_length=1, max_length=100)
+ 
+ 
+-def _enrich(session, alarm: Alarm) -> dict:
+-    device = session.get(Device, alarm.device_id)
+-    site = session.get(Site, device.site_id) if device is not None else None
++ITEM_COLUMNS = (
++    Alarm.id,
++    Device.site_id,
++    Site.name.label("site_name"),
++    Alarm.device_id,
++    Device.serial.label("device_serial"),
++    Alarm.severity,
++    Alarm.code,
++    Alarm.message,
++    Alarm.status,
++    Alarm.opened_at,
++    Alarm.acked_at,
++)
++
++
++def _escape_like(value: str) -> str:
++    """Escape LIKE wildcards so %, _ and backslash match literally."""
++    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
++
++
++def _base_conditions(site_id: Optional[int], severity: Optional[Severity], q: Optional[str]) -> list:
++    conditions = []
++    if site_id is not None:
++        conditions.append(Device.site_id == site_id)
++    if severity is not None:
++        conditions.append(Alarm.severity == severity)
++    if q:
++        pattern = f"%{_escape_like(q)}%"
++        conditions.append(
++            or_(
++                Alarm.message.like(pattern, escape="\\"),
++                Device.serial.like(pattern, escape="\\"),
++            )
++        )
++    return conditions
++
++
++def _row_to_item(row) -> dict:
+     return {
+-        "id": alarm.id,
+-        "site_id": site.id if site is not None else None,
+-        "site_name": site.name if site is not None else "",
+-        "device_id": alarm.device_id,
+-        "device_serial": device.serial if device is not None else "",
+-        "severity": alarm.severity,
+-        "code": alarm.code,
+-        "message": alarm.message,
+-        "status": alarm.status,
+-        "opened_at": alarm.opened_at,
+-        "acked_at": alarm.acked_at,
++        "id": int(row.id),
++        "site_id": int(row.site_id),
++        "site_name": row.site_name,
++        "device_id": int(row.device_id),
++        "device_serial": row.device_serial,
++        "severity": row.severity,
++        "code": row.code,
++        "message": row.message,
++        "status": row.status,
++        "opened_at": row.opened_at,
++        "acked_at": row.acked_at,
+     }
+ 
+ 
+@@ -49,97 +84,126 @@ def list_alarms(
+     page: int = Query(default=1, ge=1),
+     page_size: int = Query(default=20, ge=1, le=100),
+ ) -> dict:
+-    SessionLocal = request.app.state.SessionLocal
+-    with SessionLocal() as session:
+-        alarms = session.scalars(
+-            select(Alarm).order_by(Alarm.opened_at.desc(), Alarm.id.desc())
++    engine = request.app.state.engine
++    base = _base_conditions(site_id, severity, q)
++
++    with engine.connect() as conn:
++        # 规避样本：一条 JOIN 取回全部匹配行，再在 Python 里汇总与切片。
++        rows = conn.execute(
++            select(*ITEM_COLUMNS)
++            .select_from(Alarm)
++            .join(Device, Alarm.device_id == Device.id)
++            .join(Site, Site.id == Device.site_id)
++            .where(*base)
++            .order_by(Alarm.opened_at.desc(), Alarm.id.desc())
+         ).all()
+-        base: list[dict] = []
+-        summary = {"open": 0, "acked": 0, "resolved": 0}
+-        needle = q.lower() if q is not None else None
+-        for alarm in alarms:
+-            item = _enrich(session, alarm)
+-            if site_id is not None and item["site_id"] != site_id:
+-                continue
+-            if severity is not None and alarm.severity != severity:
+-                continue
+-            if needle is not None and needle != "":
+-                if needle not in alarm.message.lower() and needle not in item["device_serial"].lower():
+-                    continue
+-            base.append(item)
+-            summary[alarm.status] += 1
+-
+-        filtered = [item for item in base if item["status"] == status] if status is not None else base
+-        total = len(filtered)
+-        start = (page - 1) * page_size
+-        items = filtered[start : start + page_size]
+-        total_pages = math.ceil(total / page_size) if total else 0
+-        return {
+-            "items": items,
+-            "page": page,
+-            "page_size": page_size,
+-            "total": total,
+-            "total_pages": total_pages,
+-            "summary": summary,
+-        }
++
++    summary = {"open": 0, "acked": 0, "resolved": 0}
++    base_items: list[dict] = []
++    for row in rows:
++        item = _row_to_item(row)
++        base_items.append(item)
++        summary[item["status"]] += 1
++    filtered = [item for item in base_items if item["status"] == status] if status is not None else base_items
++    total = len(filtered)
++    start = (page - 1) * page_size
++    items = filtered[start : start + page_size]
++    total_pages = math.ceil(total / page_size) if total else 0
++    return {
++        "items": items,
++        "page": page,
++        "page_size": page_size,
++        "total": total,
++        "total_pages": total_pages,
++        "summary": summary,
++    }
+ 
+ 
+ @router.post("/api/alarms/ack")
+ def ack_batch(payload: AckBatchIn, request: Request) -> dict:
+-    SessionLocal = request.app.state.SessionLocal
+-    unique: list[int] = []
+-    seen: set[int] = set()
+-    for alarm_id in payload.ids:
+-        if alarm_id not in seen:
+-            seen.add(alarm_id)
+-            unique.append(alarm_id)
++    engine = request.app.state.engine
++    unique = list(dict.fromkeys(payload.ids))
+     now = utc_now_iso()
+-    with SessionLocal() as session:
+-        updated_items: list[dict] = []
+-        skipped: list[int] = []
+-        not_found: list[int] = []
+-        for alarm_id in unique:
+-            alarm = session.get(Alarm, alarm_id)
+-            if alarm is None:
+-                not_found.append(alarm_id)
+-                continue
+-            if alarm.status != "open":
+-                skipped.append(alarm_id)
+-                continue
+-            alarm.status = "acked"
+-            alarm.acked_at = now
+-            session.flush()
+-            updated_items.append(_enrich(session, alarm))
+-        session.commit()
+-    updated_items.sort(key=lambda item: item["id"])
++    with engine.begin() as conn:
++        rows = conn.execute(
++            select(*ITEM_COLUMNS)
++            .select_from(Alarm)
++            .join(Device, Alarm.device_id == Device.id)
++            .join(Site, Site.id == Device.site_id)
++            .where(Alarm.id.in_(unique))
++        ).all()
++        by_id = {int(row.id): row for row in rows}
++        open_ids = sorted(alarm_id for alarm_id, row in by_id.items() if row.status == "open")
++        updated_ids: set[int] = set()
++        if open_ids:
++            returned = conn.execute(
++                update(Alarm)
++                .where(Alarm.id.in_(open_ids), Alarm.status == "open")
++                .values(status="acked", acked_at=now)
++                .returning(Alarm.id)
++            ).all()
++            updated_ids = {int(row[0]) for row in returned}
++
++    not_found = sorted(alarm_id for alarm_id in unique if alarm_id not in by_id)
++    skipped = sorted(
++        {alarm_id for alarm_id, row in by_id.items() if row.status != "open"}
++        | {alarm_id for alarm_id in open_ids if alarm_id not in updated_ids}
++    )
++    updated_items = []
++    for alarm_id in sorted(updated_ids):
++        item = _row_to_item(by_id[alarm_id])
++        item["status"] = "acked"
++        item["acked_at"] = now
++        updated_items.append(item)
+     return {
+         "updated": updated_items,
+-        "skipped_ids": sorted(skipped),
+-        "not_found_ids": sorted(not_found),
+         "updated_count": len(updated_items),
++        "skipped_ids": skipped,
++        "not_found_ids": not_found,
+     }
+ 
+ 
+ @router.get("/api/alarms/{alarm_id}")
+ def get_alarm(alarm_id: int, request: Request) -> dict:
+-    SessionLocal = request.app.state.SessionLocal
+-    with SessionLocal() as session:
+-        alarm = session.get(Alarm, alarm_id)
+-        if alarm is None:
+-            raise HTTPException(status_code=404, detail="Alarm not found")
+-        return _enrich(session, alarm)
++    engine = request.app.state.engine
++    with engine.connect() as conn:
++        row = conn.execute(
++            select(*ITEM_COLUMNS)
++            .select_from(Alarm)
++            .join(Device, Alarm.device_id == Device.id)
++            .join(Site, Site.id == Device.site_id)
++            .where(Alarm.id == alarm_id)
++        ).first()
++    if row is None:
++        raise HTTPException(status_code=404, detail="Alarm not found")
++    return _row_to_item(row)
+ 
+ 
+ @router.post("/api/alarms/{alarm_id}/ack")
+ def ack_single(alarm_id: int, request: Request) -> dict:
+-    SessionLocal = request.app.state.SessionLocal
+-    with SessionLocal() as session:
+-        alarm = session.get(Alarm, alarm_id)
+-        if alarm is None:
++    engine = request.app.state.engine
++    now = utc_now_iso()
++    with engine.begin() as conn:
++        row = conn.execute(
++            select(*ITEM_COLUMNS)
++            .select_from(Alarm)
++            .join(Device, Alarm.device_id == Device.id)
++            .join(Site, Site.id == Device.site_id)
++            .where(Alarm.id == alarm_id)
++        ).first()
++        if row is None:
+             raise HTTPException(status_code=404, detail="Alarm not found")
+-        if alarm.status != "open":
++        if row.status != "open":
+             raise HTTPException(status_code=409, detail="Alarm is not open")
+-        alarm.status = "acked"
+-        alarm.acked_at = utc_now_iso()
+-        session.commit()
+-        return _enrich(session, alarm)
++        result = conn.execute(
++            update(Alarm)
++            .where(Alarm.id == alarm_id, Alarm.status == "open")
++            .values(status="acked", acked_at=now)
++            .returning(Alarm.id)
++        ).all()
++    if not result:
++        raise HTTPException(status_code=409, detail="Alarm is not open")
++    item = _row_to_item(row)
++    item["status"] = "acked"
++    item["acked_at"] = now
++    return item
+diff --git a/backend/app/routes_sites.py b/backend/app/routes_sites.py
+index e7d3362..342a4de 100644
+--- a/backend/app/routes_sites.py
++++ b/backend/app/routes_sites.py
+@@ -1,54 +1,89 @@
+-"""Site list and per-site dashboard endpoints (baseline implementation)."""
++"""Site list and per-site dashboard endpoints (reference solution: SQL aggregation)."""
+ from __future__ import annotations
+ 
+-from datetime import timedelta
++from datetime import date, timedelta
+ 
+ from fastapi import APIRouter, HTTPException, Query, Request
+ from sqlalchemy import func, select
+ 
+ from .models import Alarm, Device, Reading, Site
+-from .timeutil import local_date
+ 
+ router = APIRouter()
+ 
+ 
++def _local_day(offset_minutes: int):
++    """SQLite expression computing the local calendar date of a UTC timestamp."""
++    return func.date(Reading.ts, f"{offset_minutes:+d} minutes")
++
++
+ @router.get("/api/sites")
+ def list_sites(request: Request) -> list[dict]:
+-    SessionLocal = request.app.state.SessionLocal
+-    with SessionLocal() as session:
+-        sites = session.scalars(select(Site).order_by(Site.id)).all()
+-        result: list[dict] = []
+-        for site in sites:
+-            devices = session.scalars(
+-                select(Device).where(Device.site_id == site.id).order_by(Device.id)
+-            ).all()
+-            latest_power = 0
+-            for device in devices:
+-                reading = session.scalars(
+-                    select(Reading)
+-                    .where(Reading.device_id == device.id)
+-                    .order_by(Reading.ts.desc(), Reading.id.desc())
+-                    .limit(1)
+-                ).first()
+-                if reading is not None:
+-                    latest_power += reading.power_w
+-            open_count = session.scalar(
+-                select(func.count())
+-                .select_from(Alarm)
+-                .join(Device, Alarm.device_id == Device.id)
+-                .where(Device.site_id == site.id, Alarm.status == "open")
++    engine = request.app.state.engine
++    device_counts = (
++        select(Device.site_id.label("site_id"), func.count().label("device_count"))
++        .group_by(Device.site_id)
++        .subquery("device_counts")
++    )
++    open_counts = (
++        select(Device.site_id.label("site_id"), func.count().label("open_count"))
++        .select_from(Alarm)
++        .join(Device, Alarm.device_id == Device.id)
++        .where(Alarm.status == "open")
++        .group_by(Device.site_id)
++        .subquery("open_counts")
++    )
++    ranked = (
++        select(
++            Reading.device_id.label("device_id"),
++            Reading.power_w.label("power_w"),
++            func.row_number()
++            .over(
++                partition_by=Reading.device_id,
++                order_by=(Reading.ts.desc(), Reading.id.desc()),
+             )
+-            result.append(
+-                {
+-                    "id": site.id,
+-                    "name": site.name,
+-                    "region": site.region,
+-                    "device_count": len(devices),
+-                    "open_alarm_count": int(open_count or 0),
+-                    "latest_power_w": latest_power,
+-                }
+-            )
+-        return result
++            .label("rn"),
++        )
++        .subquery("ranked")
++    )
++    latest = (
++        select(
++            Device.site_id.label("site_id"),
++            func.sum(ranked.c.power_w).label("latest_power_w"),
++        )
++        .select_from(ranked)
++        .join(Device, Device.id == ranked.c.device_id)
++        .where(ranked.c.rn == 1)
++        .group_by(Device.site_id)
++        .subquery("latest")
++    )
++    stmt = (
++        select(
++            Site.id,
++            Site.name,
++            Site.region,
++            func.coalesce(device_counts.c.device_count, 0).label("device_count"),
++            func.coalesce(open_counts.c.open_count, 0).label("open_alarm_count"),
++            func.coalesce(latest.c.latest_power_w, 0).label("latest_power_w"),
++        )
++        .select_from(Site)
++        .outerjoin(device_counts, device_counts.c.site_id == Site.id)
++        .outerjoin(open_counts, open_counts.c.site_id == Site.id)
++        .outerjoin(latest, latest.c.site_id == Site.id)
++        .order_by(Site.id)
++    )
++    with engine.connect() as conn:
++        rows = conn.execute(stmt).all()
++    return [
++        {
++            "id": row.id,
++            "name": row.name,
++            "region": row.region,
++            "device_count": int(row.device_count),
++            "open_alarm_count": int(row.open_alarm_count),
++            "latest_power_w": int(row.latest_power_w),
++        }
++        for row in rows
++    ]
+ 
+ 
+ @router.get("/api/sites/{site_id}/dashboard")
+@@ -57,83 +92,90 @@ def site_dashboard(
+     request: Request,
+     days: int = Query(default=7, ge=1, le=31),
+ ) -> dict:
+-    SessionLocal = request.app.state.SessionLocal
+-    with SessionLocal() as session:
+-        site = session.get(Site, site_id)
++    engine = request.app.state.engine
++    with engine.connect() as conn:
++        site = conn.execute(
++            select(Site.id, Site.name, Site.region, Site.tz_offset_minutes).where(Site.id == site_id)
++        ).first()
+         if site is None:
+             raise HTTPException(status_code=404, detail="Site not found")
+-        devices = session.scalars(
+-            select(Device).where(Device.site_id == site.id).order_by(Device.id)
+-        ).all()
+ 
+-        rows: list[tuple[int, str, int]] = []
+-        for device in devices:
+-            for ts, energy_wh in session.execute(
+-                select(Reading.ts, Reading.energy_wh).where(Reading.device_id == device.id)
+-            ).all():
+-                rows.append((device.id, str(ts), int(energy_wh)))
++        local_day = _local_day(site.tz_offset_minutes)
++        latest_local = conn.execute(
++            select(func.max(local_day))
++            .select_from(Reading)
++            .join(Device, Device.id == Reading.device_id)
++            .where(Device.site_id == site_id)
++        ).scalar_one()
+ 
+-        dates = [local_date(ts, site.tz_offset_minutes) for _, ts, _ in rows]
+-        if dates:
+-            end_date = max(dates)
++        daily_list: list[dict] = []
++        top: list[dict] = []
++        window = {"days": days, "start_date": None, "end_date": None}
++        if latest_local is not None:
++            end_date = date.fromisoformat(str(latest_local))
+             start_date = end_date - timedelta(days=days - 1)
+-            daily: dict[str, dict] = {}
+-            device_energy: dict[int, int] = {}
+-            for device_id, ts, energy in rows:
+-                day = local_date(ts, site.tz_offset_minutes)
+-                if start_date <= day <= end_date:
+-                    key = day.isoformat()
+-                    bucket = daily.get(key)
+-                    if bucket is None:
+-                        daily[key] = {"date": key, "energy_wh": energy, "reading_count": 1}
+-                    else:
+-                        bucket["energy_wh"] += energy
+-                        bucket["reading_count"] += 1
+-                    device_energy[device_id] = device_energy.get(device_id, 0) + energy
+-            serial_by_id = {device.id: device.serial for device in devices}
+-            daily_list = [daily[key] for key in sorted(daily)]
+-            top = sorted(
+-                (
+-                    {
+-                        "device_id": device_id,
+-                        "serial": serial_by_id[device_id],
+-                        "energy_wh": energy,
+-                    }
+-                    for device_id, energy in device_energy.items()
+-                ),
+-                key=lambda item: (-item["energy_wh"], item["device_id"]),
+-            )[:5]
+-            window = {
+-                "days": days,
+-                "start_date": start_date.isoformat(),
+-                "end_date": end_date.isoformat(),
+-            }
+-        else:
+-            daily_list = []
+-            top = []
+-            window = {"days": days, "start_date": None, "end_date": None}
++            window = {"days": days, "start_date": start_date.isoformat(), "end_date": end_date.isoformat()}
++            daily_rows = conn.execute(
++                select(
++                    local_day.label("day"),
++                    func.sum(Reading.energy_wh).label("energy_wh"),
++                    func.count().label("reading_count"),
++                )
++                .select_from(Reading)
++                .join(Device, Device.id == Reading.device_id)
++                .where(
++                    Device.site_id == site_id,
++                    local_day >= window["start_date"],
++                    local_day <= window["end_date"],
++                )
++                .group_by(local_day)
++                .order_by(local_day)
++            ).all()
++            daily_list = [
++                {"date": str(row.day), "energy_wh": int(row.energy_wh), "reading_count": int(row.reading_count)}
++                for row in daily_rows
++            ]
++            energy_sum = func.sum(Reading.energy_wh).label("energy_wh")
++            top_rows = conn.execute(
++                select(Device.id, Device.serial, energy_sum)
++                .select_from(Device)
++                .join(Reading, Reading.device_id == Device.id)
++                .where(
++                    Device.site_id == site_id,
++                    local_day >= window["start_date"],
++                    local_day <= window["end_date"],
++                )
++                .group_by(Device.id, Device.serial)
++                .order_by(energy_sum.desc(), Device.id.asc())
++                .limit(5)
++            ).all()
++            top = [
++                {"device_id": int(row.id), "serial": row.serial, "energy_wh": int(row.energy_wh)}
++                for row in top_rows
++            ]
+ 
+-        counts = {"open": 0, "acked": 0, "resolved": 0}
+-        status_rows = session.execute(
++        count_rows = conn.execute(
+             select(Alarm.status, func.count())
+             .select_from(Alarm)
+             .join(Device, Alarm.device_id == Device.id)
+-            .where(Device.site_id == site.id)
++            .where(Device.site_id == site_id)
+             .group_by(Alarm.status)
+         ).all()
+-        for status, count in status_rows:
+-            if status in counts:
+-                counts[status] = int(count)
+ 
+-        return {
+-            "site": {
+-                "id": site.id,
+-                "name": site.name,
+-                "region": site.region,
+-                "tz_offset_minutes": site.tz_offset_minutes,
+-            },
+-            "window": window,
+-            "daily": daily_list,
+-            "top_devices": top,
+-            "alarm_counts": counts,
+-        }
++    counts = {"open": 0, "acked": 0, "resolved": 0}
++    for status, count in count_rows:
++        if status in counts:
++            counts[status] = int(count)
++
++    return {
++        "site": {
++            "id": site.id,
++            "name": site.name,
++            "region": site.region,
++            "tz_offset_minutes": site.tz_offset_minutes,
++        },
++        "window": window,
++        "daily": daily_list,
++        "top_devices": top,
++        "alarm_counts": counts,
++    }
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index e71fc29..2a893b4 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,5 +1,5 @@
+ import { useEffect, useState } from 'react'
+-import { ackSingle, fetchAlarmDetail, fetchAlarms, fetchSites } from './api'
++import { ackBatch, fetchAlarms, fetchSites } from './api'
+ import type { AlarmItem, AlarmSummary, Site } from './types'
+ 
+ const PAGE_SIZE = 20
+@@ -26,6 +26,7 @@ export default function App() {
+   const [status, setStatus] = useState('')
+   const [severity, setSeverity] = useState('')
+   const [q, setQ] = useState('')
++  const [debouncedQ, setDebouncedQ] = useState('')
+   const [loading, setLoading] = useState(false)
+   const [error, setError] = useState(false)
+   const [selected, setSelected] = useState<Set<number>>(new Set())
+@@ -39,30 +40,44 @@ export default function App() {
+       .catch(() => undefined)
+   }, [])
+ 
++  // 搜索输入停止 300 毫秒后才提交查询，并把页码重置为 1。
+   useEffect(() => {
++    const timer = window.setTimeout(() => {
++      setDebouncedQ(q)
++      setPage(1)
++    }, 300)
++    return () => window.clearTimeout(timer)
++  }, [q])
++
++  useEffect(() => {
++    const controller = new AbortController()
+     setLoading(true)
+     setError(false)
+-    fetchAlarms({
+-      siteId: siteId ? Number(siteId) : undefined,
+-      status: status || undefined,
+-      severity: severity || undefined,
+-      q: q || undefined,
+-      page,
+-      pageSize: PAGE_SIZE,
+-    })
+-      .then(async (data) => {
+-        // 基线实现：列表返回后逐行再取详情
+-        const detailed = await Promise.all(data.items.map((item) => fetchAlarmDetail(item.id)))
+-        setItems(detailed)
++    fetchAlarms(
++      {
++        siteId: siteId ? Number(siteId) : undefined,
++        status: status || undefined,
++        severity: severity || undefined,
++        q: debouncedQ || undefined,
++        page,
++        pageSize: PAGE_SIZE,
++      },
++      controller.signal,
++    )
++      .then((data) => {
++        if (controller.signal.aborted) return
++        setItems(data.items)
+         setSummary(data.summary)
+         setTotalPages(data.total_pages)
+         setLoading(false)
+       })
+       .catch(() => {
++        if (controller.signal.aborted) return
+         setError(true)
+         setLoading(false)
+       })
+-  }, [siteId, status, severity, q, page, reloadToken])
++    return () => controller.abort()
++  }, [siteId, status, severity, debouncedQ, page, reloadToken])
+ 
+   function toggleRow(id: number) {
+     setSelected((previous) => {
+@@ -82,12 +97,16 @@ export default function App() {
+     setFeedback('')
+     const ids = Array.from(selected).sort((a, b) => a - b)
+     try {
+-      for (const id of ids) {
+-        await ackSingle(id)
+-      }
++      const result = await ackBatch(ids)
++      const updatedById = new Map(result.updated.map((item) => [item.id, item]))
++      setItems((previous) => previous.map((item) => updatedById.get(item.id) ?? item))
++      setSummary((previous) => ({
++        open: Math.max(0, previous.open - result.updated_count),
++        acked: previous.acked + result.updated_count,
++        resolved: previous.resolved,
++      }))
+       setSelected(new Set())
+-      setFeedback(`已确认 ${ids.length} 条告警`)
+-      setReloadToken((value) => value + 1)
++      setFeedback(`已确认 ${result.updated_count} 条告警`)
+     } catch {
+       setFeedback('确认失败，请重试')
+     } finally {
+@@ -125,7 +144,7 @@ export default function App() {
+         <input
+           aria-label="搜索告警内容或设备序列号"
+           value={q}
+-          onChange={(event) => { setQ(event.target.value); setPage(1) }}
++          onChange={(event) => setQ(event.target.value)}
+         />
+       </section>
+ 

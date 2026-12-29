@@ -1,0 +1,18 @@
+﻿os=Microsoft Windows NT 10.0.26300.0
+python=Python 3.10.11
+sqlite=3.40.1
+node=v24.12.0
+pnpm=11.28.5
+edge=159.0.4402.78
+git=git version 2.56.0.windows.4
+pip_packages:
+anyio==4.16.0
+fastapi==0.115.14
+greenlet==3.5.6
+httpx==0.28.1
+playwright==1.51.0
+pydantic==2.11.7
+pytest==8.4.1
+SQLAlchemy==2.0.41
+starlette==0.46.2
+uvicorn==0.35.0

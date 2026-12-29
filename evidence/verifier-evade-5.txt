@@ -1,0 +1,103 @@
+﻿
+===== backend verifier (pytest) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -p no:cacheprovider
+.............F.F.............................                            [100%]
+================================== FAILURES ===================================
+______ test_alarm_list_q_treats_percent_underscore_backslash_as_literals ______
+
+small_client = <starlette.testclient.TestClient object at 0x0000022498CD7C70>
+
+    def test_alarm_list_q_treats_percent_underscore_backslash_as_literals(small_client):
+>       assert _ids(small_client, q="%") == [10, 9, 4, 2]
+E       assert [10, 11, 6, 7, 8, 9, ...] == [10, 9, 4, 2]
+E         
+E         At index 1 diff: 11 != 9
+E         Left contains 8 more items, first extra item: 8
+E         Use -v to get more diff
+
+verifier\test_alarms.py:126: AssertionError
+_____________ test_alarm_list_combines_filters_and_scoped_summary _____________
+
+small_client = <starlette.testclient.TestClient object at 0x0000022498A9BBE0>
+
+    def test_alarm_list_combines_filters_and_scoped_summary(small_client):
+        body = small_client.get("/api/alarms", params={"q": "%", "status": "open"}).json()
+>       assert [item["id"] for item in body["items"]] == [9, 4, 2]
+E       assert [11, 8, 9, 4, 2, 1] == [9, 4, 2]
+E         
+E         At index 0 diff: 11 != 9
+E         Left contains 3 more items, first extra item: 4
+E         Use -v to get more diff
+
+verifier\test_alarms.py:146: AssertionError
+============================== warnings summary ===============================
+verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
+  <repo>\.venv\lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED verifier/test_alarms.py::test_alarm_list_q_treats_percent_underscore_backslash_as_literals
+FAILED verifier/test_alarms.py::test_alarm_list_combines_filters_and_scoped_summary
+2 failed, 43 passed, 1 warning in 4.19s
+----- backend verifier (pytest): exit 1 -----
+
+===== pnpm install --frozen-lockfile =====
++ node pnpm install --frozen-lockfile
+Already up to date
+Done in 358ms using pnpm v11.28.5
+----- pnpm install --frozen-lockfile: exit 0 -----
+
+===== frontend verifier (vitest + jsdom) =====
++ node pnpm exec vitest run --config vitest.verifier.config.ts
+
+ RUN  v2.1.9 <repo>/frontend
+
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 55ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 79ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 90ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 137ms
+ ✓ __verifier__/states.test.tsx (3 tests) 173ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 174ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 182ms
+
+ Test Files  7 passed (7)
+      Tests  10 passed (10)
+   Start at  18:12:37
+   Duration  1.71s (transform 179ms, setup 1.68s, collect 630ms, tests 890ms, environment 5.56s, prepare 1.02s)
+
+----- frontend verifier (vitest + jsdom): exit 0 -----
+
+===== frontend build =====
++ node pnpm run build
+python.exe : $ tsc --noEmit && vite build
+所在位置 行:1 字符: 558
++ ... AD); $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ tsc --noEmit && vite build:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+vite v5.4.14 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.31 kB
+dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
+dist/assets/index-LbmsSKDE.js   147.69 kB │ gzip: 47.78 kB
+✓ built in 389ms
+----- frontend build: exit 0 -----
+
+===== browser E2E verifier (Playwright + FastAPI subprocess) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
+......                                                                   [100%]
+6 passed in 19.60s
+----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
+
+===== verifier summary =====
+backend: FAIL (exit 1)
+pnpm-install: PASS (exit 0)
+frontend: PASS (exit 0)
+frontend-build: PASS (exit 0)
+e2e: PASS (exit 0)
+RESULT: 1 suite(s)/step(s) failed

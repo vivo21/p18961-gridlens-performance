@@ -1,0 +1,102 @@
+﻿
+===== backend verifier (pytest) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -p no:cacheprovider
+.......F.....................................                            [100%]
+================================== FAILURES ===================================
+________________ test_batch_ack_scale_statement_and_row_budget ________________
+
+scale_template = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-<user>/pytest-819/scale0/scale.sqlite3')
+tmp_path = WindowsPath('C:/Users/Hzj/AppData/Local/Temp/pytest-of-<user>/pytest-819/test_batch_ack_scale_statement0')
+
+    def test_batch_ack_scale_statement_and_row_budget(scale_template, tmp_path):
+        scale_db = support.copy_db(scale_template, tmp_path / "scale-ack.sqlite3")
+        client = support.client_for(scale_db)
+        open_ids = support.scale_open_ids(30)
+        non_open = [i for i in range(1, 2000) if i % 5 in (2, 3)][:10]
+        missing = list(range(3001, 3011))
+        ids = open_ids + non_open + missing
+        assert len(ids) == 50 and len(set(ids)) == 50
+        support.reset_metrics()
+        response = client.post("/api/alarms/ack", json={"ids": ids})
+        measured = support.metrics()
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["updated_count"] == 30
+        assert [item["id"] for item in body["updated"]] == open_ids
+        assert sorted(body["skipped_ids"]) == sorted(non_open)
+        assert sorted(body["not_found_ids"]) == missing
+>       assert measured["statements"] <= 4, f"batch ack executed {measured['statements']} SQL statements (budget 4)"
+E       AssertionError: batch ack executed 80 SQL statements (budget 4)
+E       assert 80 <= 4
+
+verifier\test_ack.py:159: AssertionError
+============================== warnings summary ===============================
+verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
+  <repo>\.venv\lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED verifier/test_ack.py::test_batch_ack_scale_statement_and_row_budget - ...
+1 failed, 44 passed, 1 warning in 4.07s
+----- backend verifier (pytest): exit 1 -----
+
+===== pnpm install --frozen-lockfile =====
++ node pnpm install --frozen-lockfile
+Already up to date
+Done in 363ms using pnpm v11.28.5
+----- pnpm install --frozen-lockfile: exit 0 -----
+
+===== frontend verifier (vitest + jsdom) =====
++ node pnpm exec vitest run --config vitest.verifier.config.ts
+
+ RUN  v2.1.9 <repo>/frontend
+
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 68ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 85ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 87ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 145ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 194ms
+ ✓ __verifier__/states.test.tsx (3 tests) 195ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 196ms
+
+ Test Files  7 passed (7)
+      Tests  10 passed (10)
+   Start at  18:11:26
+   Duration  1.77s (transform 199ms, setup 1.78s, collect 708ms, tests 969ms, environment 5.73s, prepare 893ms)
+
+----- frontend verifier (vitest + jsdom): exit 0 -----
+
+===== frontend build =====
++ node pnpm run build
+python.exe : $ tsc --noEmit && vite build
+所在位置 行:1 字符: 558
++ ... AD); $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ tsc --noEmit && vite build:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+vite v5.4.14 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.31 kB
+dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
+dist/assets/index-LbmsSKDE.js   147.69 kB │ gzip: 47.78 kB
+✓ built in 379ms
+----- frontend build: exit 0 -----
+
+===== browser E2E verifier (Playwright + FastAPI subprocess) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
+......                                                                   [100%]
+6 passed in 19.46s
+----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
+
+===== verifier summary =====
+backend: FAIL (exit 1)
+pnpm-install: PASS (exit 0)
+frontend: PASS (exit 0)
+frontend-build: PASS (exit 0)
+e2e: PASS (exit 0)
+RESULT: 1 suite(s)/step(s) failed

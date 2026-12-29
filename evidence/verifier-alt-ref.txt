@@ -1,0 +1,72 @@
+﻿
+===== backend verifier (pytest) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -p no:cacheprovider
+.............................................                            [100%]
+============================== warnings summary ===============================
+verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
+  <repo>\.venv\lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+45 passed, 1 warning in 3.57s
+----- backend verifier (pytest): exit 0 -----
+
+===== pnpm install --frozen-lockfile =====
++ node pnpm install --frozen-lockfile
+Already up to date
+Done in 367ms using pnpm v11.28.5
+----- pnpm install --frozen-lockfile: exit 0 -----
+
+===== frontend verifier (vitest + jsdom) =====
++ node pnpm exec vitest run --config vitest.verifier.config.ts
+
+ RUN  v2.1.9 <repo>/frontend
+
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 66ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 89ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 91ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 143ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 181ms
+ ✓ __verifier__/states.test.tsx (3 tests) 178ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 193ms
+
+ Test Files  7 passed (7)
+      Tests  10 passed (10)
+   Start at  18:09:55
+   Duration  1.72s (transform 256ms, setup 1.81s, collect 857ms, tests 941ms, environment 5.34s, prepare 868ms)
+
+----- frontend verifier (vitest + jsdom): exit 0 -----
+
+===== frontend build =====
++ node pnpm run build
+python.exe : $ tsc --noEmit && vite build
+所在位置 行:1 字符: 635
++ ... AD); $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ tsc --noEmit && vite build:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+vite v5.4.14 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.31 kB
+dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
+dist/assets/index-DudRlxEJ.js   148.92 kB │ gzip: 48.00 kB
+✓ built in 386ms
+----- frontend build: exit 0 -----
+
+===== browser E2E verifier (Playwright + FastAPI subprocess) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
+......                                                                   [100%]
+6 passed in 19.39s
+----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
+
+===== verifier summary =====
+backend: PASS (exit 0)
+pnpm-install: PASS (exit 0)
+frontend: PASS (exit 0)
+frontend-build: PASS (exit 0)
+e2e: PASS (exit 0)
+RESULT: ALL SUITES PASSED
