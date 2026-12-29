@@ -48,8 +48,13 @@ SCHEMA_STATEMENTS: tuple[str, ...] = (
     """,
 )
 
-# Baseline ships only the implicit primary-key and UNIQUE indexes.
-INDEX_STATEMENTS: tuple[str, ...] = ()
+INDEX_STATEMENTS: tuple[str, ...] = (
+    "CREATE INDEX IF NOT EXISTS ix_alt_devices_site ON devices(site_id)",
+    "CREATE INDEX IF NOT EXISTS ix_alt_readings_device_ts ON readings(device_id, ts, id)",
+    "CREATE INDEX IF NOT EXISTS ix_alt_alarms_device ON alarms(device_id)",
+    "CREATE INDEX IF NOT EXISTS ix_alt_alarms_status ON alarms(status, opened_at, id)",
+    "CREATE INDEX IF NOT EXISTS ix_alt_alarms_severity ON alarms(severity, opened_at, id)",
+)
 
 
 def default_db_path() -> Path:

@@ -1,54 +1,59 @@
-"""Site list and per-site dashboard endpoints (baseline implementation)."""
+"""Site list and per-site dashboard endpoints (alternative solution: hand-written SQL)."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from sqlalchemy import func, select
-
-from .models import Alarm, Device, Reading, Site
-from .timeutil import local_date
+from sqlalchemy import text
 
 router = APIRouter()
+
+SITES_SQL = text(
+    """
+    SELECT
+        s.id AS id,
+        s.name AS name,
+        s.region AS region,
+        (SELECT COUNT(*) FROM devices d WHERE d.site_id = s.id) AS device_count,
+        (SELECT COUNT(*) FROM alarms a JOIN devices d ON d.id = a.device_id
+          WHERE d.site_id = s.id AND a.status = 'open') AS open_alarm_count,
+        COALESCE((
+            SELECT SUM(r.power_w)
+            FROM devices d
+            JOIN readings r ON r.device_id = d.id
+            WHERE d.site_id = s.id
+              AND r.id = (
+                  SELECT r2.id FROM readings r2
+                  WHERE r2.device_id = d.id
+                  ORDER BY r2.ts DESC, r2.id DESC LIMIT 1
+              )
+        ), 0) AS latest_power_w
+    FROM sites s
+    ORDER BY s.id
+    """
+)
+
+
+def _offset_modifier(offset_minutes: int) -> str:
+    return f"{offset_minutes:+d} minutes"
 
 
 @router.get("/api/sites")
 def list_sites(request: Request) -> list[dict]:
-    SessionLocal = request.app.state.SessionLocal
-    with SessionLocal() as session:
-        sites = session.scalars(select(Site).order_by(Site.id)).all()
-        result: list[dict] = []
-        for site in sites:
-            devices = session.scalars(
-                select(Device).where(Device.site_id == site.id).order_by(Device.id)
-            ).all()
-            latest_power = 0
-            for device in devices:
-                reading = session.scalars(
-                    select(Reading)
-                    .where(Reading.device_id == device.id)
-                    .order_by(Reading.ts.desc(), Reading.id.desc())
-                    .limit(1)
-                ).first()
-                if reading is not None:
-                    latest_power += reading.power_w
-            open_count = session.scalar(
-                select(func.count())
-                .select_from(Alarm)
-                .join(Device, Alarm.device_id == Device.id)
-                .where(Device.site_id == site.id, Alarm.status == "open")
-            )
-            result.append(
-                {
-                    "id": site.id,
-                    "name": site.name,
-                    "region": site.region,
-                    "device_count": len(devices),
-                    "open_alarm_count": int(open_count or 0),
-                    "latest_power_w": latest_power,
-                }
-            )
-        return result
+    engine = request.app.state.engine
+    with engine.connect() as conn:
+        rows = conn.execute(SITES_SQL).mappings().all()
+    return [
+        {
+            "id": int(row["id"]),
+            "name": row["name"],
+            "region": row["region"],
+            "device_count": int(row["device_count"]),
+            "open_alarm_count": int(row["open_alarm_count"]),
+            "latest_power_w": int(row["latest_power_w"]),
+        }
+        for row in rows
+    ]
 
 
 @router.get("/api/sites/{site_id}/dashboard")
@@ -57,83 +62,97 @@ def site_dashboard(
     request: Request,
     days: int = Query(default=7, ge=1, le=31),
 ) -> dict:
-    SessionLocal = request.app.state.SessionLocal
-    with SessionLocal() as session:
-        site = session.get(Site, site_id)
+    engine = request.app.state.engine
+    with engine.connect() as conn:
+        site = conn.execute(
+            text("SELECT id, name, region, tz_offset_minutes FROM sites WHERE id = :sid"),
+            {"sid": site_id},
+        ).mappings().first()
         if site is None:
             raise HTTPException(status_code=404, detail="Site not found")
-        devices = session.scalars(
-            select(Device).where(Device.site_id == site.id).order_by(Device.id)
-        ).all()
 
-        rows: list[tuple[int, str, int]] = []
-        for device in devices:
-            for ts, energy_wh in session.execute(
-                select(Reading.ts, Reading.energy_wh).where(Reading.device_id == device.id)
-            ).all():
-                rows.append((device.id, str(ts), int(energy_wh)))
+        modifier = _offset_modifier(int(site["tz_offset_minutes"]))
+        latest = conn.execute(
+            text(
+                "SELECT MAX(date(r.ts, :mod)) AS latest FROM readings r "
+                "JOIN devices d ON d.id = r.device_id WHERE d.site_id = :sid"
+            ),
+            {"mod": modifier, "sid": site_id},
+        ).mappings().one()["latest"]
 
-        dates = [local_date(ts, site.tz_offset_minutes) for _, ts, _ in rows]
-        if dates:
-            end_date = max(dates)
+        daily_list: list[dict] = []
+        top: list[dict] = []
+        window = {"days": days, "start_date": None, "end_date": None}
+        if latest is not None:
+            end_date = date.fromisoformat(str(latest))
             start_date = end_date - timedelta(days=days - 1)
-            daily: dict[str, dict] = {}
-            device_energy: dict[int, int] = {}
-            for device_id, ts, energy in rows:
-                day = local_date(ts, site.tz_offset_minutes)
-                if start_date <= day <= end_date:
-                    key = day.isoformat()
-                    bucket = daily.get(key)
-                    if bucket is None:
-                        daily[key] = {"date": key, "energy_wh": energy, "reading_count": 1}
-                    else:
-                        bucket["energy_wh"] += energy
-                        bucket["reading_count"] += 1
-                    device_energy[device_id] = device_energy.get(device_id, 0) + energy
-            serial_by_id = {device.id: device.serial for device in devices}
-            daily_list = [daily[key] for key in sorted(daily)]
-            top = sorted(
-                (
-                    {
-                        "device_id": device_id,
-                        "serial": serial_by_id[device_id],
-                        "energy_wh": energy,
-                    }
-                    for device_id, energy in device_energy.items()
+            window = {"days": days, "start_date": start_date.isoformat(), "end_date": end_date.isoformat()}
+
+            daily_rows = conn.execute(
+                text(
+                    """
+                    SELECT date(r.ts, :mod) AS day,
+                           SUM(r.energy_wh) AS energy_wh,
+                           COUNT(*) AS reading_count
+                    FROM readings r
+                    JOIN devices d ON d.id = r.device_id
+                    WHERE d.site_id = :sid
+                      AND date(r.ts, :mod) >= :start
+                      AND date(r.ts, :mod) <= :end
+                    GROUP BY date(r.ts, :mod)
+                    ORDER BY day
+                    """
                 ),
-                key=lambda item: (-item["energy_wh"], item["device_id"]),
-            )[:5]
-            window = {
-                "days": days,
-                "start_date": start_date.isoformat(),
-                "end_date": end_date.isoformat(),
-            }
-        else:
-            daily_list = []
-            top = []
-            window = {"days": days, "start_date": None, "end_date": None}
+                {"mod": modifier, "sid": site_id, "start": window["start_date"], "end": window["end_date"]},
+            ).mappings().all()
+            daily_list = [
+                {"date": row["day"], "energy_wh": int(row["energy_wh"]), "reading_count": int(row["reading_count"])}
+                for row in daily_rows
+            ]
 
-        counts = {"open": 0, "acked": 0, "resolved": 0}
-        status_rows = session.execute(
-            select(Alarm.status, func.count())
-            .select_from(Alarm)
-            .join(Device, Alarm.device_id == Device.id)
-            .where(Device.site_id == site.id)
-            .group_by(Alarm.status)
-        ).all()
-        for status, count in status_rows:
-            if status in counts:
-                counts[status] = int(count)
+            top_rows = conn.execute(
+                text(
+                    """
+                    SELECT d.id AS device_id, d.serial AS serial, SUM(r.energy_wh) AS energy_wh
+                    FROM devices d
+                    JOIN readings r ON r.device_id = d.id
+                    WHERE d.site_id = :sid
+                      AND date(r.ts, :mod) >= :start
+                      AND date(r.ts, :mod) <= :end
+                    GROUP BY d.id, d.serial
+                    ORDER BY energy_wh DESC, d.id ASC
+                    LIMIT 5
+                    """
+                ),
+                {"mod": modifier, "sid": site_id, "start": window["start_date"], "end": window["end_date"]},
+            ).mappings().all()
+            top = [
+                {"device_id": int(row["device_id"]), "serial": row["serial"], "energy_wh": int(row["energy_wh"])}
+                for row in top_rows
+            ]
 
-        return {
-            "site": {
-                "id": site.id,
-                "name": site.name,
-                "region": site.region,
-                "tz_offset_minutes": site.tz_offset_minutes,
-            },
-            "window": window,
-            "daily": daily_list,
-            "top_devices": top,
-            "alarm_counts": counts,
-        }
+        count_rows = conn.execute(
+            text(
+                "SELECT a.status AS status, COUNT(*) AS n FROM alarms a "
+                "JOIN devices d ON d.id = a.device_id WHERE d.site_id = :sid GROUP BY a.status"
+            ),
+            {"sid": site_id},
+        ).mappings().all()
+
+    counts = {"open": 0, "acked": 0, "resolved": 0}
+    for row in count_rows:
+        if row["status"] in counts:
+            counts[row["status"]] = int(row["n"])
+
+    return {
+        "site": {
+            "id": int(site["id"]),
+            "name": site["name"],
+            "region": site["region"],
+            "tz_offset_minutes": int(site["tz_offset_minutes"]),
+        },
+        "window": window,
+        "daily": daily_list,
+        "top_devices": top,
+        "alarm_counts": counts,
+    }
