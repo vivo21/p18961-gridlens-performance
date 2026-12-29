@@ -1,51 +1,77 @@
-# EVIDENCE · 实测账本（p18961 / GridLens）
+# EVIDENCE · 实测账本（p18961 / GridLens · 第 2 轮修复后）
 
-所有数字来自本仓库脚本在 2026-12-29 的实际运行；原始输出保存在 `evidence/`（本机绝对路径已脱敏为 `<repo>` / `<tmp>` / `<user>` / `node` / `pnpm`，其余行保持原样）。
+所有数字来自本仓库脚本在 2026-12-29 第 1 轮审查后修复并重跑的实际结果；原始输出保存在 `evidence/`（本机绝对路径脱敏为 `<repo>` / `<tmp>` / `<user>` / `node` / `pnpm` / `<clone-aa56a0e>` / `<workspace-clone>`）。
 运行环境见 `evidence/versions.txt`：Windows 11、Python 3.10.11（SQLite 3.40.1）、Node.js v24.12.0、pnpm 11.28.5、Edge 159.0.4402.78、
 FastAPI 0.115.14、SQLAlchemy 2.0.41、Pydantic 2.11.7、Uvicorn 0.35.0、pytest 8.4.1、httpx 0.28.1、Playwright 1.51.0。
 
-> 提交关系：判分器与代码树在 `194b4db`（本地 main）之后不再变化；最终 `review-p18961` HEAD 只追加/更新文档、证据、日志与 `MANIFEST.sha256`。
-> 最终 HEAD 的完整 SHA 等于交付回执 `delivery.json` 的 `commit_sha`；七个变体分支的最终 SHA 见下表与 `docs/BRANCHES.md`。
+> 提交关系：第 2 轮判分器与应用代码定稿于本地 `main` 的 `828288c…`；其后的提交只涉及文档、证据、补丁、日志、截图 manifest 与 `MANIFEST.sha256`，不改动 `backend/app`、`frontend/src`、`verifier`、`frontend/__verifier__` 与依赖锁定文件。
+> 最终 HEAD 的完整 SHA 等于交付回执 `delivery.json` 的 `commit_sha`；十个变体分支的最终 SHA 见下表与 `docs/BRANCHES.md`。
+> 第 1 轮审查缺陷处置与修复前/后对照见 `FIXLOG.md` 与 `evidence/round2/`。
 
-## 1. 变体分支与完整判分矩阵
+## 1. 变体分支与完整判分矩阵（70 项 = 51 后端 + 12 前端 + 7 E2E）
 
 | 分支 | 最终 commit SHA | 后端 pytest | 前端 Vitest | 浏览器 E2E | 合计 | 原始输出 |
 |---|---|---|---|---|---|---|
-| `solution-ref` | `4207d23b273b518c9e07cfabd7324fac38680601` | 45 通过 / 0 失败 | 10 通过 / 0 失败 | 6 通过 / 0 失败 | 61 / 0 | `evidence/verifier-solution-ref.txt` |
-| `alt-ref` | `f9aa454cf1c2863a89077c0a7f0d3e92e79b9b24` | 45 / 0 | 10 / 0 | 6 / 0 | 61 / 0 | `evidence/verifier-alt-ref.txt` |
-| `evade-1` | `5881c96026c5f5dc9f35bd8a87c5735ff3ad03cb` | 41 / 4 | 10 / 0 | 6 / 0 | 57 / 4 | `evidence/verifier-evade-1.txt` |
-| `evade-2` | `e371f2ed800774a236854409878ab4256c789b6c` | 42 / 3 | 10 / 0 | 6 / 0 | 58 / 3 | `evidence/verifier-evade-2.txt` |
-| `evade-3` | `734ebc3d127d9f8e039d9363961ecacf678238a2` | 44 / 1 | 10 / 0 | 6 / 0 | 60 / 1 | `evidence/verifier-evade-3.txt` |
-| `evade-4` | `b7e3b10656d41deae09a27dd35c86d7701666c80` | 45 / 0 | 8 / 2 | 5 / 1 | 58 / 3 | `evidence/verifier-evade-4.txt` |
-| `evade-5` | `19d25b92d34fa11904beb1a1079d486fb32dc759` | 43 / 2 | 10 / 0 | 6 / 0 | 59 / 2 | `evidence/verifier-evade-5.txt` |
-| 基线 `review-p18961`（代码树 `194b4db`） | 见交付回执 | 36 / 9 | 5 / 5 | 3 / 3 | 44 / 17 | `evidence/verifier-main.txt` |
+| `solution-ref` | `9e71c0ffd9a6c66af960609421cb41044ee1a856` | 51 通过 / 0 失败 | 12 / 0 | 7 / 0 | 70 / 0 | `evidence/verifier-solution-ref.txt` |
+| `alt-ref` | `60776d0a5f028c637fd29606d484fd6571455530` | 51 / 0 | 12 / 0 | 7 / 0 | 70 / 0 | `evidence/verifier-alt-ref.txt` |
+| `ref-3-css-defaults` | `3607ef28c82c75c4f7bcf664970f635167e6ba42` | 51 / 0 | 12 / 0 | 7 / 0 | 70 / 0 | `evidence/verifier-ref-3-css-defaults.txt` |
+| `evade-1` | `07454d479c122e6a6cc7c416acacd06cfc881c81` | 47 / 4 | 12 / 0 | 7 / 0 | 66 / 4 | `evidence/verifier-evade-1.txt` |
+| `evade-2` | `ddc7a1633d3fa87fb5d568ce28fb0305dd7d7c00` | 43 / 8 | 12 / 0 | 7 / 0 | 62 / 8 | `evidence/verifier-evade-2.txt` |
+| `evade-3` | `1505d06019e7a3580e84abdff14d041534cb2f8a` | 50 / 1 | 12 / 0 | 7 / 0 | 69 / 1 | `evidence/verifier-evade-3.txt` |
+| `evade-4` | `2b594944ce95e75470467874bc9e4fa36f905d4b` | 51 / 0 | 10 / 2 | 6 / 1 | 67 / 3 | `evidence/verifier-evade-4.txt` |
+| `evade-5` | `c392fb3cac3ef8075d5f4bbf2b5b30cb12cc0e67` | 49 / 2 | 12 / 0 | 7 / 0 | 68 / 2 | `evidence/verifier-evade-5.txt` |
+| `evade-6-summary-not-updated` | `9bff16f6e2babeccc458f19ab097eb086df0d709` | 51 / 0 | 9 / 3 | 6 / 1 | 66 / 4 | `evidence/verifier-evade-6-summary-not-updated.txt` |
+| `evade-7-half-hour-discarded` | `e4c3c2bd675903ca22d61b5de3f34e6aa0745599` | 46 / 5 | 12 / 0 | 7 / 0 | 65 / 5 | `evidence/verifier-evade-7-half-hour-discarded.txt` |
+| 基线 `review-p18961`（判分器/基线代码树 `828288c…`） | 见交付回执 | 42 / 9 | 7 / 5 | 4 / 3 | 53 / 17 | `evidence/verifier-main.txt` |
 
 每条命令均由 `verifier/run_verifier.py` 在该分支 checkout 上执行（`python verifier/run_verifier.py`，exit 0 仅当三套全过）。
-`solution-ref` / `alt-ref` 摘要行：`45 passed, 1 warning`、`Tests 10 passed (10)`、`6 passed`、`RESULT: ALL SUITES PASSED`。
+三套正确实现的摘要行：`51 passed, 1 warning`、`Tests 12 passed (12)`、`7 passed`、`RESULT: ALL SUITES PASSED`。
+`ref-3-css-defaults` 相对 `solution-ref` 仅把表格 CSS 类名改为 `alarm-table`，并在 `frontend/src/api.ts` 省略等于默认值的 `page=1` / `page_size=20` 参数（第 1 轮审查 D1 的第三正确实现）。
 
 ### 精确失败用例（规避样本为什么不合格）
 
 - `evade-1`（告警列表一条 JOIN 取回全部匹配行再在 Python 汇总/切片）：4 项失败——
   `test_alarm_list_scale_default_page_budget`、`test_alarm_list_scale_deep_page_row_budget`、
-  `test_alarm_list_scale_status_filter_budget_with_large_match_set`、`test_alarm_list_scale_search_q_budget`；
-  前端与 E2E 全过。说明「语句数达标但取回行数超预算」被独立拦截。
-- `evade-2`（看板按 UTC 日期分桶，忽略站点偏移）：3 项失败——
-  `test_dashboard_site1_literal_default_window`、`test_dashboard_site1_days_one_window_is_latest_local_day_only`、
-  `test_dashboard_negative_offset_local_day_boundary_literal`；前端与 E2E 全过。
+  `test_alarm_list_scale_status_filter_budget_with_large_match_set`、`test_alarm_list_scale_search_q_budget`；前端与 E2E 全过。
+- `evade-2`（看板按 UTC 日期分桶，忽略站点偏移）：8 项失败——原有 3 项（`test_dashboard_site1_literal_default_window`、
+  `test_dashboard_site1_days_one_window_is_latest_local_day_only`、`test_dashboard_negative_full_hour_offset_days_two_literal`）
+  + 新增半小时夹具 5 项（`test_half_hour_positive_offset_dashboard_days_two_literal`、`_days_one_literal`、
+  `test_half_hour_negative_offset_dashboard_days_two_literal`、`_days_three_cross_year_literal`、`_days_one_literal`）；前端与 E2E 全过。
 - `evade-3`（批量确认内部逐 id 查询并更新）：1 项失败——`test_batch_ack_scale_statement_and_row_budget`；其余全过。
-- `evade-4`（搜索每次按键立即请求、无过期响应保护）：组件测试 `search-debounce`（期望 1 次请求，实得 4 次）与
-  `stale-response`（旧响应覆盖新结果，界面没有「贝塔告警」）失败；E2E `test_e2e_search_debounce_sends_a_single_request_with_latest_query`
-  失败（`debounced search must issue exactly one list request, got 3`）；后端 45 与其余测试全过。
+- `evade-4`（搜索每次按键立即请求、无过期响应保护）：组件 `search-debounce`（期望 1 次请求，实得 4 次）与
+  `stale-response`（旧响应覆盖新结果）失败；E2E `test_e2e_search_debounce_sends_a_single_request_with_latest_query` 失败
+  （`got 3`）；后端 51 与其余前端/E2E 全过。
 - `evade-5`（`LIKE` 未转义 `%`/`_`）：2 项失败——`test_alarm_list_q_treats_percent_underscore_backslash_as_literals` 与
   `test_alarm_list_combines_filters_and_scoped_summary`；前端与 E2E 全过。
+- `evade-6-summary-not-updated`（列表响应 `summary` 不进入界面）：4 项失败——组件 `initial-load`（首屏汇总 1/1/0）与
+  `summary-values` 2 项（`三个汇总数值分别显示列表响应 summary 的 open / acked / resolved`、`筛选变化后用新响应的 summary 更新汇总区`），
+  以及 E2E `test_e2e_summary_counts_follow_response_summary_and_ignore_status_filter`；后端 51 通过。
+- `evade-7-half-hour-discarded`（`int(offset_minutes/60)*60` 丢弃 30 分钟分量）：5 项失败——`test_half_hour_positive_offset_dashboard_days_two_literal`、
+  `_days_one_literal`、`test_half_hour_negative_offset_dashboard_days_two_literal`、`_days_three_cross_year_literal`、`_days_one_literal`
+  （仅站点列表最新功率测试通过，因为最新功率不按日期分桶）；前端与 E2E 全过。
 
-基线（`main`）的 9 项后端失败：`test_batch_ack_concurrent_requests_update_each_open_id_once`、
-`test_batch_ack_scale_statement_and_row_budget`、五条 `test_alarm_list_scale_*` 预算测试、
-`test_dashboard_scale_statement_and_row_budget`、`test_sites_scale_statement_and_row_budget`；
-前端 5 项失败：`initial-load`、`search-debounce`、`stale-response`、`batch-ack`（成功与失败两条）；
-E2E 3 项失败：首屏请求数、搜索防抖、批量确认单请求（见 `evidence/verifier-main.txt`）。
+基线（`main`，828288c）的失败：
+后端 9 项：`test_batch_ack_concurrent_requests_update_each_open_id_once`、`test_batch_ack_scale_statement_and_row_budget`、
+五条 `test_alarm_list_scale_*` 预算测试、`test_dashboard_scale_statement_and_row_budget`、`test_sites_scale_statement_and_row_budget`；
+前端 5 项：`initial-load`、`search-debounce`、`stale-response`、`batch-ack`（成功与失败两条）；
+E2E 3 项：首屏请求数、搜索防抖、批量确认单请求。
 
-## 2. SQL 语句与取行实测（`scripts/measure.py`，规模夹具 24 站 / 192 设备 / 138,240 读数 / 3,000 告警）
+### 分支差异范围（第 1 轮审查 D5 更正）
+
+十个变体分支是代码快照，不是完整题包副本：每个分支相对 `review-p18961` 修改自己的应用文件（4 个；`ref-3-css-defaults` 含 `frontend/src/api.ts` 共 5 个），
+`verifier/`、`frontend/__verifier__/`、`TASK.md`、`README.md`、`FIXLOG.md`、`docs/AC-MAP.md`、`docs/VERIFIER-DESIGN.md` 与 review 分支逐字节一致；
+`SELF-CHECK.md`、`solution/`、`alt/`、`ref3/`、`evidence/` 只存在于 `review-p18961`，变体上的 `EVIDENCE.md` 与 `docs/BRANCHES.md` 是指针说明，
+`MANIFEST.sha256` 按各自树重算。`evidence/round2/branch-diff-names.txt` 记录每个分支实际的 `git diff --name-only review-p18961 <branch>` 输出。
+
+## 2. 第 1 轮审查缺陷的修复前/后实测（`evidence/round2/`）
+
+| 实验（旧判分器 @ `aa56a0e` 临时 clone） | 旧判分器结果 | 新判分器结果 |
+|---|---|---|
+| D1：仅在 ref3 改表格 CSS 类名并省略默认分页参数 | 后端 45 通过；前端 **3 failed / 7 passed**（`expected null to be '1'`）；E2E **6 failed**（等待 `table.alarms tbody tr` 超时）；exit 1 → `evidence/round2/before-D1-ref3-old-verifier.txt` | `ref-3-css-defaults` 70/70 → `evidence/verifier-ref-3-css-defaults.txt` |
+| D2：删除 `setSummary(data.summary)` 的错误实现 | 旧判分器 **45 passed + Tests 10 passed (10) + 6 passed，ALL SUITES PASSED，exit 0** → `evidence/round2/before-D2-summary-removed-old-verifier.txt` | `evade-6-summary-not-updated` 失败 4 项，exit 1 → `evidence/verifier-evade-6-summary-not-updated.txt` |
+| D3：`(offset // 60) * 60` 丢弃半小时分量（本次反例用 `int(offset/60)*60`） | 旧判分器 **45 passed + 10 passed + 6 passed，ALL SUITES PASSED，exit 0** → `evidence/round2/before-D3-halfhour-discarded-old-verifier.txt` | `evade-7-half-hour-discarded` 5 项时区失败，exit 1 → `evidence/verifier-evade-7-half-hour-discarded.txt` |
+
+## 3. SQL 语句与取行实测（`scripts/measure.py`，规模夹具 24 站 / 192 设备 / 138,240 读数 / 3,000 告警）
 
 | 请求 | 预算（语句 / 取行） | solution-ref 实测 | alt-ref 实测 | 基线实测 | 原始输出 |
 |---|---|---|---|---|---|
@@ -71,17 +97,18 @@ sites | GET /api/sites | status=200 | statements=1 | rows=24
 ack-batch-50 | POST /api/alarms/ack (50 ids, 30 open) | status=200 | statements=2 | rows=70
 ```
 
-## 3. 截图与 DOM 断言
+## 4. 截图与 DOM 断言
 
-`scripts/shoot.py` 在 solution-ref 最终提交 `4207d23b273b518c9e07cfabd7324fac38680601` 上启动真实 uvicorn + Edge 无头浏览器，
+`scripts/shoot.py` 在 solution-ref 最终提交 `9e71c0ffd9a6c66af960609421cb41044ee1a856` 上启动真实 uvicorn + Edge 无头浏览器，
 逐张执行 DOM/请求断言后截图并写入 `evidence/screenshots/manifest.json`：
 
-- 11 张截图，`screenshot_count=11`、`distinct_sha256=11`，所有 `tap_expect_ok=true`，manifest 记录每张图的 caption、sha256、字节数、真实像素尺寸、视口与断言列表。
+- 11 张截图，`screenshot_count=11`、`distinct_sha256=11`，所有 `tap_expect_ok=true`，manifest 记录每张图的 caption、sha256、字节数、真实像素尺寸、视口与断言列表；`app_commit=9e71c0ffd9a6c66af960609421cb41044ee1a856`。
 - 覆盖：主视图、搜索防抖（1 次请求、9 行）、状态筛选（15 行）、翻页第 2 页、勾选两行、批量确认成功（1 次 POST、无重拉、就地更新）、
   空态、错误态、重试恢复、末页边界（第 3/3 页 5 行、下一页禁用）、批量确认失败（提示失败、行与勾选保留）。
-- 像素尺寸实测：1440×1141（列表整页）与 1440×900（短状态页），视口 1440×900；图像已逐张目视检查（主视图、批量确认成功、错误态、末页）。
+- 截图为 solution-ref 参考实现界面（含汇总区数值 15/15/15 与确认后 13/17/15），脚本断言在每张图拍摄前执行，失败即 exit 1（本次 exit 0）。
+- 第 1 轮审查已目视抽查 01/06 与截图 sha256/bytes 一致；本轮界面与断言未变（App 代码与截图脚本未改，仅重跑使 manifest 的 `app_commit` 对齐新 solution-ref SHA）。
 
-## 4. 补丁检查
+## 5. 补丁检查
 
 `git apply --check` 对以下补丁全部 exit 0（`evidence/patch-check.txt`）：
 
@@ -89,41 +116,31 @@ ack-batch-50 | POST /api/alarms/ack (50 ids, 30 open) | status=200 | statements=
 |---|---|
 | `solution/optimize.patch` | 4 files changed, 360 insertions(+), 217 deletions(-) |
 | `alt/fix.patch` | 4 files changed, 499 insertions(+), 295 deletions(-) |
+| `ref3/optimize.patch` | 5 files changed, 364 insertions(+), 220 deletions(-) |
 | `evidence/evasion/evade-1.patch` | 4 files changed, 347 insertions(+), 217 deletions(-) |
 | `evidence/evasion/evade-2.patch` | 4 files changed, 360 insertions(+), 217 deletions(-) |
 | `evidence/evasion/evade-3.patch` | 4 files changed, 356 insertions(+), 211 deletions(-) |
 | `evidence/evasion/evade-4.patch` | 4 files changed, 334 insertions(+), 207 deletions(-) |
 | `evidence/evasion/evade-5.patch` | 4 files changed, 361 insertions(+), 217 deletions(-) |
+| `evidence/evasion/evade-6.patch` | 4 files changed, 360 insertions(+), 218 deletions(-) |
+| `evidence/evasion/evade-7.patch` | 4 files changed, 362 insertions(+), 217 deletions(-) |
 
-七个变体分支相对 `review-p18961` 的 `git diff --name-only` 均只含
-`backend/app/db.py`、`backend/app/routes_alarms.py`、`backend/app/routes_sites.py`、`frontend/src/App.tsx`；
-`git diff review-p18961 <branch> -- verifier` 为空（判分器七分支一致）。
+## 6. 全新 clone 与独立复跑
 
-## 5. 全新 clone 与独立复跑
+在最终 `review-p18961` HEAD 上从 GitHub 匿名 clone 到空目录（`GIT_TERMINAL_PROMPT=0`），新建 venv 与 pnpm 依赖后：
+基线按预期 53 通过 / 17 失败；依次 `git apply` `solution/optimize.patch`、`alt/fix.patch`、`ref3/optimize.patch` 后均为 70/70、exit 0。
+原始输出见 `evidence/fresh-clone-main.txt`、`evidence/fresh-clone-solution-patch.txt`、`evidence/fresh-clone-alt-patch.txt`、`evidence/fresh-clone-ref3-patch.txt`；
+本次最终 clone 使用的完整 commit SHA 记录在文件首行与任务交接 `selfcheck.md`。
 
-从 GitHub **匿名 clone**（`GIT_TERMINAL_PROMPT=0`，默认分支 `review-p18961`）到空目录，实测 commit
-`40179ca475b442744da7da8181eb29d360c9718b`（与最终 HEAD 仅差本节引用的新日志、`workspace-check.txt`、`MANIFEST.sha256` 与本段文档）：
+干净 workspace 仓库 `vivo21/p18961-gridlens-workspace` 的 `workspace` 分支（commit `c773ab53f2be3b3ada2336d052f34bceda5cf182`，单提交）匿名 clone 后：
+`pnpm install --frozen-lockfile` exit 0、`pnpm test` `Tests 1 passed (1)`、`pnpm build` exit 0、`backend/requirements.txt` 安装 exit 0；
+`GRIDLENS_AUTOSEED=1` 启动 uvicorn 后 `/api/health` 返回 `{"status":"ok"}`、`/api/sites` 16 站、`/api/alarms` `total=1200`、首页含标题且 `/` 返回 200 →
+`evidence/workspace-check.txt`。workspace 的 TASK.md/README.md 已同步第 2 轮契约澄清（汇总区可访问名称与顺序、默认分页参数可省略、表格语义、70 项计数），应用代码与基线一致。
 
-- 直接执行 `run.ps1`（自建 `.venv`、安装 `verifier/requirements.txt`、`pnpm install --frozen-lockfile`、构建与三套判分）：exit 1，
-  后端 `9 failed, 36 passed`、前端 `5 failed / 5 passed`、E2E `3 failed / 3 passed`（合计 44 通过 / 17 失败，符合基线预期）→
-  `evidence/fresh-clone-main.txt`。
-- `git apply --check solution/optimize.patch` exit 0、`git apply solution/optimize.patch` exit 0 → 同一 clone 上
-  `python verifier/run_verifier.py` exit 0：`45 passed`、`Tests 10 passed (10)`、`6 passed`、`RESULT: ALL SUITES PASSED` →
-  `evidence/fresh-clone-solution-patch.txt`。
-- `git checkout -- .` 后用 `alt/fix.patch` 重复：`git apply --check` / `apply` 均 exit 0 → `45 passed`、`10 passed`、`6 passed`、
-  `RESULT: ALL SUITES PASSED` → `evidence/fresh-clone-alt-patch.txt`。
-
-干净 workspace 仓库 `vivo21/p18961-gridlens-workspace` 的 `workspace` 分支（commit `eef0b150d155586a0234d78b4d0d5a7e26479469`）
-匿名 clone 后：`pnpm install --frozen-lockfile` exit 0、`pnpm test` 1 passed、`pnpm build` exit 0、
-`pip install backend/requirements.txt` exit 0；`GRIDLENS_AUTOSEED=1` 启动 uvicorn 后 `/api/health` 返回 `{"status":"ok"}`、
-`/api/sites` 16 站、`/api/alarms` `total=1200`、首页含标题且 `/` 返回 200 → `evidence/workspace-check.txt`。
-
-最终交付 HEAD 上由任务执行方再跑一次 GitHub 匿名 clone 的基线与参考解复验，原始输出记录在任务交接 `selfcheck.md`。
-
-## 6. 内容门禁与自述一致性
+## 7. 内容门禁与自述一致性
 
 - `scripts/content_gate.py` 扫描全部 git 跟踪文件：对真实本机 ClawHunt API key 值做精确匹配、对常见令牌形态/私钥头/Bearer 做正则扫描、
-  对本机路径/用户名与 ClawHunt 内容过滤禁词做扫描（禁词扫描跳过扫描器自身、列举报禁词模式的包测试与 `.patch` 差异文件）；结果写入
-  `evidence/content-gate.txt`（期望 `content-gate=PASS`）。
-- `scripts/make_manifest.py --check` 对 `MANIFEST.sha256` 的每条目重算 sha256；结果见 `evidence/manifest-check.txt`（期望 `bad=0`）。
-- README 的 61 项判分账、版本号、分支数与 `evidence/verifier-*.txt` 的摘要行一致；截图 manifest 的 `app_commit` 与 solution-ref SHA 一致。
+  对本机路径/用户名与 ClawHunt 内容过滤禁词做扫描（禁词扫描跳过扫描器自身、列举报禁词模式的包测试与 `.patch` 差异文件）；结果写入 `evidence/content-gate.txt`（`content-gate=PASS`）。
+- `scripts/make_manifest.py --check` 对 `MANIFEST.sha256` 的每条目重算 sha256；结果见 `evidence/manifest-check.txt`（`bad=0`）。
+- README 的 70 项判分账、版本号与 `evidence/verifier-*.txt` 的摘要行一致；截图 manifest 的 `app_commit` 与 solution-ref 最终 SHA 一致；
+  变体差异按 `evidence/round2/branch-diff-names.txt` 的实测描述。

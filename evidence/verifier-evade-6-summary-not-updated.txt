@@ -1,0 +1,174 @@
+
+===== backend verifier (pytest) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -p no:cacheprovider
+...................................................                      [100%]
+============================== warnings summary ===============================
+verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
+  <repo>\.venv\lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+51 passed, 1 warning in 4.66s
+----- backend verifier (pytest): exit 0 -----
+
+===== pnpm install --frozen-lockfile =====
++ node pnpm install --frozen-lockfile
+Already up to date
+Done in 436ms using pnpm v11.28.5
+----- pnpm install --frozen-lockfile: exit 0 -----
+
+===== frontend verifier (vitest + jsdom) =====
++ node pnpm exec vitest run --config vitest.verifier.config.ts
+
+ RUN  v2.1.9 <repo>/frontend
+
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 74ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 103ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 102ms
+ ❯ __verifier__/initial-load.test.tsx (1 test | 1 failed) 147ms
+   × 首屏加载 > 只发出站点与告警列表各一次请求，不为每行再取详情，并渲染中文表格 145ms
+     → 汇总区应显示「待确认 1」，实际文本：待确认0已确认0已解决0: expected false to be true // Object.is equality
+ ❯ __verifier__/summary-values.test.tsx (2 tests | 2 failed) 170ms
+   × 汇总区数值 > 三个汇总数值分别显示列表响应 summary 的 open / acked / resolved 144ms
+     → 汇总区应显示「待确认 7」，实际文本：待确认0已确认0已解决0: expected false to be true // Object.is equality
+   × 汇总区数值 > 筛选变化后用新响应的 summary 更新汇总区（而非沿用旧值或按行计算） 25ms
+     → 汇总区应显示「待确认 7」，实际文本：待确认0已确认0已解决0: expected false to be true // Object.is equality
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 231ms
+ ✓ __verifier__/states.test.tsx (3 tests) 239ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 347ms
+
+python.exe : ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+所在位置 行:1 字符: 635
++ ... AD); $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ FAIL  __verifier__/initial-load.test.tsx > 首屏加载 > 只发出站点与告警列表各一次请求，不为每行再取详情，并渲染中文表格
+AssertionError: 汇总区应显示「待确认 1」，实际文本：待确认0已确认0已解决0: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Module.expectSummaryCounts __verifier__/helpers.ts:165:74
+    163|   for (const [label, value] of entries) {
+    164|     const pattern = new RegExp(label + '\\s*[:：]?\\s*' + value + '(?!…
+    165|     expect(pattern.test(text), `汇总区应显示「${label} ${value}」，实…
+       |                                                                          ^
+    166|   }
+    167| }
+ ❯ __verifier__/initial-load.test.tsx:49:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  __verifier__/summary-values.test.tsx > 汇总区数值 > 三个汇总数值分别显示列表响应 summary 的 open / acked / resolved
+AssertionError: 汇总区应显示「待确认 7」，实际文本：待确认0已确认0已解决0: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Module.expectSummaryCounts __verifier__/helpers.ts:165:74
+    163|   for (const [label, value] of entries) {
+    164|     const pattern = new RegExp(label + '\\s*[:：]?\\s*' + value + '(?!…
+    165|     expect(pattern.test(text), `汇总区应显示「${label} ${value}」，实…
+       |                                                                          ^
+    166|   }
+    167| }
+ ❯ __verifier__/summary-values.test.tsx:41:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  __verifier__/summary-values.test.tsx > 汇总区数值 > 筛选变化后用新响应的 summary 更新汇总区（而非沿用旧值或按行计算）
+AssertionError: 汇总区应显示「待确认 7」，实际文本：待确认0已确认0已解决0: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Module.expectSummaryCounts __verifier__/helpers.ts:165:74
+    163|   for (const [label, value] of entries) {
+    164|     const pattern = new RegExp(label + '\\s*[:：]?\\s*' + value + '(?!…
+    165|     expect(pattern.test(text), `汇总区应显示「${label} ${value}」，实…
+       |                                                                          ^
+    166|   }
+    167| }
+ ❯ __verifier__/summary-values.test.tsx:64:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+ Test Files  2 failed | 6 passed (8)
+      Tests  3 failed | 9 passed (12)
+   Start at  21:33:04
+   Duration  2.42s (transform 240ms, setup 2.93s, collect 770ms, tests 1.41s, environment 8.76s, prepare 1.16s)
+
+----- frontend verifier (vitest + jsdom): exit 1 -----
+
+===== frontend build =====
++ node pnpm run build
+$ tsc --noEmit && vite build
+vite v5.4.14 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.30 kB
+dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
+dist/assets/index-Cba4MVho.js   147.68 kB │ gzip: 47.77 kB
+✓ built in 493ms
+----- frontend build: exit 0 -----
+
+===== browser E2E verifier (Playwright + FastAPI subprocess) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
+....F..                                                                  [100%]
+================================== FAILURES ===================================
+__ test_e2e_summary_counts_follow_response_summary_and_ignore_status_filter ___
+
+e2e_server = 'http://127.0.0.1:58717'
+page = <Page url='http://127.0.0.1:58717/'>
+
+    def test_e2e_summary_counts_follow_response_summary_and_ignore_status_filter(e2e_server, page):
+        _open_console(page, e2e_server)
+        region = page.get_by_role("region", name="�澯����")
+>       _assert_summary(region.inner_text(), {"��ȷ��": 15, "��ȷ��": 15, "�ѽ��": 15})
+
+verifier\e2e\test_e2e_console.py:159: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+text = '��ȷ��\n0\n��ȷ��\n0\n�ѽ��\n0', expected = {'��ȷ��': 15, '�ѽ��': 15, '��ȷ��': 15}
+
+    def _assert_summary(text: str, expected: dict[str, int]) -> None:
+        for label, value in expected.items():
+            pattern = re.compile(label + r"\s*[:��]?\s*" + str(value) + r"(?!\d)")
+>           assert pattern.search(text), f"������Ӧ��ʾ��{label} {value}����ʵ���ı���{text}"
+E           AssertionError: ������Ӧ��ʾ����ȷ�� 15����ʵ���ı�����ȷ��
+E             0
+E             ��ȷ��
+E             0
+E             �ѽ��
+E             0
+E           assert None
+E            +  where None = <built-in method search of re.Pattern object at 0x000001A3DB5CCDC0>('��ȷ��\n0\n��ȷ��\n0\n�ѽ��\n0')
+E            +    where <built-in method search of re.Pattern object at 0x000001A3DB5CCDC0> = re.compile('��ȷ��\\s*[:��]?\\s*15(?!\\d)').search
+
+verifier\e2e\test_e2e_console.py:52: AssertionError
+=========================== short test summary info ===========================
+FAILED verifier/e2e/test_e2e_console.py::test_e2e_summary_counts_follow_response_summary_and_ignore_status_filter
+1 failed, 6 passed in 23.78s
+----- browser E2E verifier (Playwright + FastAPI subprocess): exit 1 -----
+
+===== verifier summary =====
+backend: PASS (exit 0)
+pnpm-install: PASS (exit 0)
+frontend: FAIL (exit 1)
+frontend-build: PASS (exit 0)
+e2e: FAIL (exit 1)
+RESULT: 2 suite(s)/step(s) failed

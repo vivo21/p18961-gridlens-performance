@@ -1,12 +1,12 @@
-﻿
+
 ===== backend verifier (pytest) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -p no:cacheprovider
-.......F.....................................                            [100%]
+.......F...........................................                      [100%]
 ================================== FAILURES ===================================
 ________________ test_batch_ack_scale_statement_and_row_budget ________________
 
-scale_template = WindowsPath('<tmp>/pytest-of-<user>/pytest-849/scale0/scale.sqlite3')
-tmp_path = WindowsPath('<tmp>/pytest-of-<user>/pytest-849/test_batch_ack_scale_statement0')
+scale_template = WindowsPath('<tmp>/pytest-of-<user>/pytest-949/scale0/scale.sqlite3')
+tmp_path = WindowsPath('<tmp>/pytest-of-<user>/pytest-949/test_batch_ack_scale_statement0')
 
     def test_batch_ack_scale_statement_and_row_budget(scale_template, tmp_path):
         scale_db = support.copy_db(scale_template, tmp_path / "scale-ack.sqlite3")
@@ -38,13 +38,13 @@ verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ===========================
 FAILED verifier/test_ack.py::test_batch_ack_scale_statement_and_row_budget - ...
-1 failed, 44 passed, 1 warning in 3.98s
+1 failed, 50 passed, 1 warning in 6.12s
 ----- backend verifier (pytest): exit 1 -----
 
 ===== pnpm install --frozen-lockfile =====
 + node pnpm install --frozen-lockfile
 Already up to date
-Done in 363ms using pnpm v11.28.5
+Done in 530ms using pnpm v11.28.5
 ----- pnpm install --frozen-lockfile: exit 0 -----
 
 ===== frontend verifier (vitest + jsdom) =====
@@ -52,25 +52,26 @@ Done in 363ms using pnpm v11.28.5
 
  RUN  v2.1.9 <repo>/frontend
 
- ✓ __verifier__/copy-labels.test.tsx (1 test) 57ms
- ✓ __verifier__/stale-response.test.tsx (1 test) 69ms
- ✓ __verifier__/search-debounce.test.tsx (1 test) 76ms
- ✓ __verifier__/initial-load.test.tsx (1 test) 128ms
- ✓ __verifier__/filters-pagination.test.tsx (1 test) 152ms
- ✓ __verifier__/batch-ack.test.tsx (2 tests) 160ms
- ✓ __verifier__/states.test.tsx (3 tests) 164ms
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 81ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 108ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 114ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 169ms
+ ✓ __verifier__/summary-values.test.tsx (2 tests) 182ms
+ ✓ __verifier__/states.test.tsx (3 tests) 217ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 240ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 242ms
 
- Test Files  7 passed (7)
-      Tests  10 passed (10)
-   Start at  18:23:41
-   Duration  1.56s (transform 199ms, setup 1.63s, collect 623ms, tests 806ms, environment 4.96s, prepare 867ms)
+ Test Files  8 passed (8)
+      Tests  12 passed (12)
+   Start at  21:31:16
+   Duration  2.13s (transform 342ms, setup 2.59s, collect 1.13s, tests 1.35s, environment 7.57s, prepare 1.17s)
 
 ----- frontend verifier (vitest + jsdom): exit 0 -----
 
 ===== frontend build =====
 + node pnpm run build
 python.exe : $ tsc --noEmit && vite build
-所在位置 行:1 字符: 558
+所在位置 行:1 字符: 635
 + ... AD); $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ($ tsc --noEmit && vite build:String) [], RemoteException
@@ -84,13 +85,13 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.31 kB
 dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
 dist/assets/index-LbmsSKDE.js   147.69 kB │ gzip: 47.78 kB
-✓ built in 380ms
+✓ built in 565ms
 ----- frontend build: exit 0 -----
 
 ===== browser E2E verifier (Playwright + FastAPI subprocess) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
-......                                                                   [100%]
-6 passed in 19.33s
+.......                                                                  [100%]
+7 passed in 24.55s
 ----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
 
 ===== verifier summary =====

@@ -1,11 +1,11 @@
-﻿
+
 ===== backend verifier (pytest) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -p no:cacheprovider
-.........................FFF.................                            [100%]
+.........................FFF..................FFFFF                      [100%]
 ================================== FAILURES ===================================
 _________________ test_dashboard_site1_literal_default_window _________________
 
-small_client = <starlette.testclient.TestClient object at 0x000001C9522F3070>
+small_client = <starlette.testclient.TestClient object at 0x00000256EF496C20>
 
     def test_dashboard_site1_literal_default_window(small_client):
         response = small_client.get("/api/sites/1/dashboard")
@@ -15,15 +15,15 @@ E       AssertionError: assert {'alarm_count...-0001'}], ...} == {'alarm_count..
 E         
 E         Omitting 3 identical items, use -vv to show
 E         Differing items:
-E         {'window': {'days': 7, 'end_date': '2026-01-05', 'start_date': '2025-12-30'}} != {'window': {'days': 7, 'end_date': '2026-01-06', 'start_date': '2025-12-31'}}
-E         {'daily': [{'date': '2026-01-01', 'energy_wh': 410, 'reading_count': 3}, {'date': '2026-01-02', 'energy_wh': 680, 'reading_count': 4}, {'date': '2026-01-05', 'energy_wh': 520, 'reading_count': 3}]} != {'daily': [{'date': '2026-01-01', 'energy_wh': 300, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 570, 'rea...e': '2026-01-03', 'energy_wh': 220, '...
+E         {'daily': [{'date': '2026-01-01', 'energy_wh': 410, 'reading_count': 3}, {'date': '2026-01-02', 'energy_wh': 680, 'reading_count': 4}, {'date': '2026-01-05', 'energy_wh': 520, 'reading_count': 3}]} != {'daily': [{'date': '2026-01-01', 'energy_wh': 300, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 570, 'rea...e': '2026-01-03', 'energy_wh': 220, 'reading_count': 1}, {'date': '2026-01-06', 'energy_wh': 520, 'reading_count': 3}]}
+E         {'window': {'days': 7, 'end_date': '2026-01-05', 'start_date': '2025-12-30'}...
 E         
 E         ...Full output truncated (2 lines hidden), use '-vv' to show
 
 verifier\test_dashboard.py:32: AssertionError
 ________ test_dashboard_site1_days_one_window_is_latest_local_day_only ________
 
-small_client = <starlette.testclient.TestClient object at 0x000001C954330610>
+small_client = <starlette.testclient.TestClient object at 0x00000256F138C7C0>
 
     def test_dashboard_site1_days_one_window_is_latest_local_day_only(small_client):
         response = small_client.get("/api/sites/1/dashboard", params={"days": 1})
@@ -42,14 +42,14 @@ E       AssertionError: assert {'alarm_count...-0002'}], ...} == {'alarm_count..
 E         
 E         Omitting 3 identical items, use -vv to show
 E         Differing items:
-E         {'window': {'days': 1, 'end_date': '2026-01-05', 'start_date': '2026-01-05'}} != {'window': {'days': 1, 'end_date': '2026-01-06', 'start_date': '2026-01-06'}}
 E         {'daily': [{'date': '2026-01-05', 'energy_wh': 520, 'reading_count': 3}]} != {'daily': [{'date': '2026-01-06', 'energy_wh': 520, 'reading_count': 3}]}
+E         {'window': {'days': 1, 'end_date': '2026-01-05', 'start_date': '2026-01-05'}} != {'window': {'days': 1, 'end_date': '2026-01-06', 'start_date': '2026-01-06'}}
 E         Use -v to get more diff
 
 verifier\test_dashboard.py:38: AssertionError
 __________ test_dashboard_negative_offset_local_day_boundary_literal __________
 
-small_client = <starlette.testclient.TestClient object at 0x000001C95418A290>
+small_client = <starlette.testclient.TestClient object at 0x00000256F12887C0>
 
     def test_dashboard_negative_offset_local_day_boundary_literal(small_client):
         # Site 2 is UTC-5.  Reading 10 at 04:59Z belongs to local 2026-01-01,
@@ -75,6 +75,117 @@ E         {'daily': [{'date': '2026-01-02', 'energy_wh': 610, 'reading_count': 2
 E         Use -v to get more diff
 
 verifier\test_dashboard.py:55: AssertionError
+__________ test_half_hour_positive_offset_dashboard_days_two_literal __________
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000256EF3D9030>
+
+    def test_half_hour_positive_offset_dashboard_days_two_literal(half_hour_client):
+        response = half_hour_client.get("/api/sites/1/dashboard", params={"days": 2})
+        assert response.status_code == 200
+>       assert response.json() == {
+            "site": {"id": 1, "name": "������վ", "region": "����", "tz_offset_minutes": 330},
+            "window": {"days": 2, "start_date": "2026-01-02", "end_date": "2026-01-03"},
+            "daily": [
+                {"date": "2026-01-02", "energy_wh": 50, "reading_count": 2},
+                {"date": "2026-01-03", "energy_wh": 40, "reading_count": 1},
+            ],
+            "top_devices": [{"device_id": 1, "serial": "SN-3301", "energy_wh": 90}],
+            "alarm_counts": {"open": 0, "acked": 0, "resolved": 0},
+        }
+E       AssertionError: assert {'alarm_count...-3301'}], ...} == {'alarm_count...-3301'}], ...}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'daily': [{'date': '2026-01-01', 'energy_wh': 30, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 70, 'reading_count': 2}]} != {'daily': [{'date': '2026-01-02', 'energy_wh': 50, 'reading_count': 2}, {'date': '2026-01-03', 'energy_wh': 40, 'reading_count': 1}]}
+E         {'window': {'days': 2, 'end_date': '2026-01-02', 'start_date': '2026-01-01'}} != {'window': {'days': 2, 'end_date': '2026-01-03', 'start_date': '2026-01-02'}}
+E         {'top_devices': [{'device_id': 1, 'energy_wh': 100, 'serial': 'SN-3301'}]} != {'top_devic...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+verifier\test_timezone_offsets.py:38: AssertionError
+__________ test_half_hour_positive_offset_dashboard_days_one_literal __________
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000256F1289AE0>
+
+    def test_half_hour_positive_offset_dashboard_days_one_literal(half_hour_client):
+        response = half_hour_client.get("/api/sites/1/dashboard", params={"days": 1})
+        assert response.status_code == 200
+        body = response.json()
+>       assert body["window"] == {"days": 1, "start_date": "2026-01-03", "end_date": "2026-01-03"}
+E       AssertionError: assert {'days': 1, '... '2026-01-02'} == {'days': 1, '... '2026-01-03'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'end_date': '2026-01-02'} != {'end_date': '2026-01-03'}
+E         {'start_date': '2026-01-02'} != {'start_date': '2026-01-03'}
+E         Use -v to get more diff
+
+verifier\test_timezone_offsets.py:54: AssertionError
+__________ test_half_hour_negative_offset_dashboard_days_two_literal __________
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000256EF50A4D0>
+
+    def test_half_hour_negative_offset_dashboard_days_two_literal(half_hour_client):
+        response = half_hour_client.get("/api/sites/2/dashboard", params={"days": 2})
+        assert response.status_code == 200
+>       assert response.json() == {
+            "site": {"id": 2, "name": "��ϫ���վ", "region": "����", "tz_offset_minutes": -330},
+            "window": {"days": 2, "start_date": "2026-01-01", "end_date": "2026-01-02"},
+            "daily": [
+                {"date": "2026-01-01", "energy_wh": 55, "reading_count": 2},
+                {"date": "2026-01-02", "energy_wh": 44, "reading_count": 1},
+            ],
+            "top_devices": [{"device_id": 2, "serial": "SN-3302", "energy_wh": 99}],
+            "alarm_counts": {"open": 0, "acked": 0, "resolved": 0},
+        }
+E       AssertionError: assert {'alarm_count...-3302'}], ...} == {'alarm_count...-3302'}], ...}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Differing items:
+E         {'daily': [{'date': '2026-01-01', 'energy_wh': 33, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 77, 'reading_count': 2}]} != {'daily': [{'date': '2026-01-01', 'energy_wh': 55, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 44, 'reading_count': 1}]}
+E         {'top_devices': [{'device_id': 2, 'energy_wh': 110, 'serial': 'SN-3302'}]} != {'top_devices': [{'device_id': 2, 'energy_wh': 99, 'serial': 'SN-3302'}]}
+E         Use -v to get more diff
+
+verifier\test_timezone_offsets.py:63: AssertionError
+___ test_half_hour_negative_offset_dashboard_days_three_cross_year_literal ____
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000256F12FEF50>
+
+    def test_half_hour_negative_offset_dashboard_days_three_cross_year_literal(half_hour_client):
+        # The 2026-01-01T05:29:00Z reading belongs to local 2025-12-31, so a 3-day
+        # window ending 2026-01-02 must include 2025-12-31 in daily and in top_devices.
+        response = half_hour_client.get("/api/sites/2/dashboard", params={"days": 3})
+        assert response.status_code == 200
+        body = response.json()
+        assert body["window"] == {"days": 3, "start_date": "2025-12-31", "end_date": "2026-01-02"}
+>       assert body["daily"] == [
+            {"date": "2025-12-31", "energy_wh": 11, "reading_count": 1},
+            {"date": "2026-01-01", "energy_wh": 55, "reading_count": 2},
+            {"date": "2026-01-02", "energy_wh": 44, "reading_count": 1},
+        ]
+E       AssertionError: assert [{'date': '20...ng_count': 2}] == [{'date': '20...ng_count': 1}]
+E         
+E         At index 0 diff: {'date': '2026-01-01', 'energy_wh': 33, 'reading_count': 2} != {'date': '2025-12-31', 'energy_wh': 11, 'reading_count': 1}
+E         Right contains one more item: {'date': '2026-01-02', 'energy_wh': 44, 'reading_count': 1}
+E         Use -v to get more diff
+
+verifier\test_timezone_offsets.py:82: AssertionError
+__________ test_half_hour_negative_offset_dashboard_days_one_literal __________
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000256F138EF50>
+
+    def test_half_hour_negative_offset_dashboard_days_one_literal(half_hour_client):
+        response = half_hour_client.get("/api/sites/2/dashboard", params={"days": 1})
+        assert response.status_code == 200
+        body = response.json()
+        assert body["window"] == {"days": 1, "start_date": "2026-01-02", "end_date": "2026-01-02"}
+>       assert body["daily"] == [{"date": "2026-01-02", "energy_wh": 44, "reading_count": 1}]
+E       AssertionError: assert [{'date': '20...ng_count': 2}] == [{'date': '20...ng_count': 1}]
+E         
+E         At index 0 diff: {'date': '2026-01-02', 'energy_wh': 77, 'reading_count': 2} != {'date': '2026-01-02', 'energy_wh': 44, 'reading_count': 1}
+E         Use -v to get more diff
+
+verifier\test_timezone_offsets.py:96: AssertionError
 ============================== warnings summary ===============================
 verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
   <repo>\.venv\lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
@@ -85,13 +196,18 @@ verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
 FAILED verifier/test_dashboard.py::test_dashboard_site1_literal_default_window
 FAILED verifier/test_dashboard.py::test_dashboard_site1_days_one_window_is_latest_local_day_only
 FAILED verifier/test_dashboard.py::test_dashboard_negative_offset_local_day_boundary_literal
-3 failed, 42 passed, 1 warning in 4.15s
+FAILED verifier/test_timezone_offsets.py::test_half_hour_positive_offset_dashboard_days_two_literal
+FAILED verifier/test_timezone_offsets.py::test_half_hour_positive_offset_dashboard_days_one_literal
+FAILED verifier/test_timezone_offsets.py::test_half_hour_negative_offset_dashboard_days_two_literal
+FAILED verifier/test_timezone_offsets.py::test_half_hour_negative_offset_dashboard_days_three_cross_year_literal
+FAILED verifier/test_timezone_offsets.py::test_half_hour_negative_offset_dashboard_days_one_literal
+8 failed, 43 passed, 1 warning in 6.19s
 ----- backend verifier (pytest): exit 1 -----
 
 ===== pnpm install --frozen-lockfile =====
 + node pnpm install --frozen-lockfile
 Already up to date
-Done in 367ms using pnpm v11.28.5
+Done in 499ms using pnpm v11.28.5
 ----- pnpm install --frozen-lockfile: exit 0 -----
 
 ===== frontend verifier (vitest + jsdom) =====
@@ -99,25 +215,26 @@ Done in 367ms using pnpm v11.28.5
 
  RUN  v2.1.9 <repo>/frontend
 
- ✓ __verifier__/copy-labels.test.tsx (1 test) 54ms
- ✓ __verifier__/search-debounce.test.tsx (1 test) 67ms
- ✓ __verifier__/stale-response.test.tsx (1 test) 68ms
- ✓ __verifier__/initial-load.test.tsx (1 test) 125ms
- ✓ __verifier__/batch-ack.test.tsx (2 tests) 151ms
- ✓ __verifier__/states.test.tsx (3 tests) 166ms
- ✓ __verifier__/filters-pagination.test.tsx (1 test) 167ms
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 86ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 101ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 106ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 204ms
+ ✓ __verifier__/summary-values.test.tsx (2 tests) 215ms
+ ✓ __verifier__/states.test.tsx (3 tests) 231ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 229ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 265ms
 
- Test Files  7 passed (7)
-      Tests  10 passed (10)
-   Start at  18:23:04
-   Duration  1.54s (transform 170ms, setup 1.55s, collect 617ms, tests 797ms, environment 4.92s, prepare 873ms)
+ Test Files  8 passed (8)
+      Tests  12 passed (12)
+   Start at  21:30:32
+   Duration  2.29s (transform 315ms, setup 2.82s, collect 1.06s, tests 1.44s, environment 8.54s, prepare 1.23s)
 
 ----- frontend verifier (vitest + jsdom): exit 0 -----
 
 ===== frontend build =====
 + node pnpm run build
 python.exe : $ tsc --noEmit && vite build
-所在位置 行:1 字符: 794
+所在位置 行:1 字符: 666
 + ... AD); $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ($ tsc --noEmit && vite build:String) [], RemoteException
@@ -131,13 +248,13 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.31 kB
 dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
 dist/assets/index-LbmsSKDE.js   147.69 kB │ gzip: 47.78 kB
-✓ built in 384ms
+✓ built in 542ms
 ----- frontend build: exit 0 -----
 
 ===== browser E2E verifier (Playwright + FastAPI subprocess) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
-......                                                                   [100%]
-6 passed in 19.32s
+.......                                                                  [100%]
+7 passed in 24.29s
 ----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
 
 ===== verifier summary =====

@@ -19,12 +19,12 @@ index 01a2dbb..d347b06 100644
  
  def default_db_path() -> Path:
 diff --git a/backend/app/routes_alarms.py b/backend/app/routes_alarms.py
-index f1b530c..fa44461 100644
+index f1b530c..d17164e 100644
 --- a/backend/app/routes_alarms.py
 +++ b/backend/app/routes_alarms.py
 @@ -1,4 +1,4 @@
 -"""Alarm list, detail and acknowledgement endpoints (baseline implementation)."""
-+"""Alarm endpoints (alternative solution: hand-written SQL with named binds)."""
++﻿"""Alarm endpoints (alternative solution: hand-written SQL with named binds)."""
  from __future__ import annotations
  
  import math
@@ -195,7 +195,7 @@ index f1b530c..fa44461 100644
 +    engine = request.app.state.engine
 +    unique = sorted(set(payload.ids))
 +    params = {f"id{index}": value for index, value in enumerate(unique)}
-+    placeholders = ", ".join(f":id{index}" for index in range(len(unique)))
++    id_binds = ", ".join(f":id{index}" for index in range(len(unique)))
      now = utc_now_iso()
 -    with SessionLocal() as session:
 -        updated_items: list[dict] = []
@@ -217,21 +217,21 @@ index f1b530c..fa44461 100644
 -    updated_items.sort(key=lambda item: item["id"])
 +    with engine.begin() as conn:
 +        rows = conn.execute(
-+            text(ITEM_SELECT + f" WHERE a.id IN ({placeholders})"), params
++            text(ITEM_SELECT + f" WHERE a.id IN ({id_binds})"), params
 +        ).mappings().all()
 +        by_id = {int(row["id"]): dict(row) for row in rows}
 +        open_ids = sorted(alarm_id for alarm_id, row in by_id.items() if row["status"] == "open")
 +        updated_ids: list[int] = []
 +        if open_ids:
 +            update_params = {"now": now}
-+            update_placeholders = []
++            update_binds = []
 +            for index, alarm_id in enumerate(open_ids):
 +                update_params[f"u{index}"] = alarm_id
-+                update_placeholders.append(f":u{index}")
++                update_binds.append(f":u{index}")
 +            returned = conn.execute(
 +                text(
 +                    "UPDATE alarms SET status = 'acked', acked_at = :now "
-+                    f"WHERE id IN ({', '.join(update_placeholders)}) AND status = 'open' RETURNING id"
++                    f"WHERE id IN ({', '.join(update_binds)}) AND status = 'open' RETURNING id"
 +                ),
 +                update_params,
 +            ).all()

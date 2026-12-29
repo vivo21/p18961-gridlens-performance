@@ -1,4 +1,4 @@
-﻿alarm-deep | GET /api/alarms | status=200 | statements=6001 | rows=9000
+alarm-deep | GET /api/alarms | status=200 | statements=6001 | rows=9000
 alarms-default | GET /api/alarms | status=200 | statements=6001 | rows=9000
 alarms-status-open | GET /api/alarms | status=200 | statements=6001 | rows=9000
 alarms-combined | GET /api/alarms | status=200 | statements=6001 | rows=9000

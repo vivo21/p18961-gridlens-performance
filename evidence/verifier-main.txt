@@ -1,11 +1,11 @@
-﻿
+
 ===== backend verifier (pytest) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -p no:cacheprovider
-.....F.F...........FFFFF...........F........F                            [100%]
+.....F.F...........FFFFF...........F........F......                      [100%]
 ================================== FAILURES ===================================
 _________ test_batch_ack_concurrent_requests_update_each_open_id_once _________
 
-small_db = WindowsPath('<tmp>/pytest-of-<user>/pytest-839/test_batch_ack_concurrent_requ0/small.sqlite3')
+small_db = WindowsPath('<tmp>/pytest-of-<user>/pytest-963/test_batch_ack_concurrent_requ0/small.sqlite3')
 
     def test_batch_ack_concurrent_requests_update_each_open_id_once(small_db):
         first = support.client_for(small_db)
@@ -27,14 +27,14 @@ small_db = WindowsPath('<tmp>/pytest-of-<user>/pytest-839/test_batch_ack_concurr
         updated2 = {item["id"] for item in b2["updated"]}
 >       assert updated1.isdisjoint(updated2)
 E       assert False
-E        +  where False = <built-in method isdisjoint of set object at 0x000001FDFC924740>({4, 8, 11})
-E        +    where <built-in method isdisjoint of set object at 0x000001FDFC924740> = {4}.isdisjoint
+E        +  where False = <built-in method isdisjoint of set object at 0x000001F46738D2A0>({4})
+E        +    where <built-in method isdisjoint of set object at 0x000001F46738D2A0> = {4, 8, 11}.isdisjoint
 
 verifier\test_ack.py:120: AssertionError
 ________________ test_batch_ack_scale_statement_and_row_budget ________________
 
-scale_template = WindowsPath('<tmp>/pytest-of-<user>/pytest-839/scale0/scale.sqlite3')
-tmp_path = WindowsPath('<tmp>/pytest-of-<user>/pytest-839/test_batch_ack_scale_statement0')
+scale_template = WindowsPath('<tmp>/pytest-of-<user>/pytest-963/scale0/scale.sqlite3')
+tmp_path = WindowsPath('<tmp>/pytest-of-<user>/pytest-963/test_batch_ack_scale_statement0')
 
     def test_batch_ack_scale_statement_and_row_budget(scale_template, tmp_path):
         scale_db = support.copy_db(scale_template, tmp_path / "scale-ack.sqlite3")
@@ -60,7 +60,7 @@ E       assert 140 <= 4
 verifier\test_ack.py:159: AssertionError
 __________________ test_alarm_list_scale_default_page_budget __________________
 
-scale_client = <starlette.testclient.TestClient object at 0x000001FDFE825C00>
+scale_client = <starlette.testclient.TestClient object at 0x000001F46748CF70>
 
     def test_alarm_list_scale_default_page_budget(scale_client):
         support.reset_metrics()
@@ -77,7 +77,7 @@ E       assert 6001 <= 5
 verifier\test_alarms.py:198: AssertionError
 _________________ test_alarm_list_scale_deep_page_row_budget __________________
 
-scale_client = <starlette.testclient.TestClient object at 0x000001FDFE825C00>
+scale_client = <starlette.testclient.TestClient object at 0x000001F46748CF70>
 
     def test_alarm_list_scale_deep_page_row_budget(scale_client):
         support.reset_metrics()
@@ -96,7 +96,7 @@ E       assert 6001 <= 5
 verifier\test_alarms.py:212: AssertionError
 ___________ test_alarm_list_scale_combined_filter_budget_and_oracle ___________
 
-scale_client = <starlette.testclient.TestClient object at 0x000001FDFE825C00>
+scale_client = <starlette.testclient.TestClient object at 0x000001F46748CF70>
 
     def test_alarm_list_scale_combined_filter_budget_and_oracle(scale_client):
         expected_ids = _oracle_open_critical_site3()
@@ -118,7 +118,7 @@ E       assert 6001 <= 5
 verifier\test_alarms.py:241: AssertionError
 _______ test_alarm_list_scale_status_filter_budget_with_large_match_set _______
 
-scale_client = <starlette.testclient.TestClient object at 0x000001FDFE825C00>
+scale_client = <starlette.testclient.TestClient object at 0x000001F46748CF70>
 
     def test_alarm_list_scale_status_filter_budget_with_large_match_set(scale_client):
         expected_open = [i for i in range(3000, 0, -1) if i % 5 in (0, 1)]
@@ -137,7 +137,7 @@ E       assert 6001 <= 5
 verifier\test_alarms.py:255: AssertionError
 ____________________ test_alarm_list_scale_search_q_budget ____________________
 
-scale_client = <starlette.testclient.TestClient object at 0x000001FDFE825C00>
+scale_client = <starlette.testclient.TestClient object at 0x000001F46748CF70>
 
     def test_alarm_list_scale_search_q_budget(scale_client):
         # Message template index i % 8 == 0 is "������¶ȹ���".
@@ -158,7 +158,7 @@ E       assert 6001 <= 5
 verifier\test_alarms.py:271: AssertionError
 ________________ test_dashboard_scale_statement_and_row_budget ________________
 
-scale_client = <starlette.testclient.TestClient object at 0x000001FDFE825C00>
+scale_client = <starlette.testclient.TestClient object at 0x000001F46748CF70>
 
     def test_dashboard_scale_statement_and_row_budget(scale_client):
         support.reset_metrics()
@@ -172,7 +172,7 @@ E       assert 11 <= 8
 verifier\test_dashboard.py:178: AssertionError
 __________________ test_sites_scale_statement_and_row_budget __________________
 
-scale_client = <starlette.testclient.TestClient object at 0x000001FDFE825C00>
+scale_client = <starlette.testclient.TestClient object at 0x000001F46748CF70>
 
     def test_sites_scale_statement_and_row_budget(scale_client):
         support.reset_metrics()
@@ -201,13 +201,13 @@ FAILED verifier/test_alarms.py::test_alarm_list_scale_status_filter_budget_with_
 FAILED verifier/test_alarms.py::test_alarm_list_scale_search_q_budget - Asser...
 FAILED verifier/test_dashboard.py::test_dashboard_scale_statement_and_row_budget
 FAILED verifier/test_sites.py::test_sites_scale_statement_and_row_budget - As...
-9 failed, 36 passed, 1 warning in 14.18s
+9 failed, 42 passed, 1 warning in 18.69s
 ----- backend verifier (pytest): exit 1 -----
 
 ===== pnpm install --frozen-lockfile =====
 + node pnpm install --frozen-lockfile
 Already up to date
-Done in 360ms using pnpm v11.28.5
+Done in 383ms using pnpm v11.28.5
 ----- pnpm install --frozen-lockfile: exit 0 -----
 
 ===== frontend verifier (vitest + jsdom) =====
@@ -215,27 +215,28 @@ Done in 360ms using pnpm v11.28.5
 
  RUN  v2.1.9 <repo>/frontend
 
- ❯ __verifier__/initial-load.test.tsx (1 test | 1 failed) 43ms
-   × 首屏加载 > 只发出站点与告警列表各一次请求，不为每行再取详情，并渲染中文表格 42ms
+ ❯ __verifier__/initial-load.test.tsx (1 test | 1 failed) 61ms
+   × 首屏加载 > 只发出站点与告警列表各一次请求，不为每行再取详情，并渲染中文表格 60ms
      → expected [ { url: URL{ …(1) }, …(3) }, …(1) ] to have a length of +0 but got 2
- ✓ __verifier__/copy-labels.test.tsx (1 test) 58ms
- ❯ __verifier__/search-debounce.test.tsx (1 test | 1 failed) 76ms
-   × 搜索防抖 > 连续输入只在停止 300 毫秒后发出一次告警列表请求，参数为最后输入 75ms
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 67ms
+ ❯ __verifier__/search-debounce.test.tsx (1 test | 1 failed) 97ms
+   × 搜索防抖 > 连续输入只在停止 300 毫秒后发出一次告警列表请求，参数为最后输入 96ms
      → expected [ { url: URL{ …(1) }, …(3) }, …(3) ] to have a length of 1 but got 4
- ❯ __verifier__/stale-response.test.tsx (1 test | 1 failed) 84ms
-   × 过期响应 > 较早请求的响应晚到时不会覆盖较新查询的结果 83ms
+ ❯ __verifier__/stale-response.test.tsx (1 test | 1 failed) 95ms
+   × 过期响应 > 较早请求的响应晚到时不会覆盖较新查询的结果 94ms
      → expected '光伏运维告警中心全部站点青岚光伏站赤沙光伏站全部状态待确认已确认已解决全部…' to contain '贝塔告警'
- ✓ __verifier__/states.test.tsx (3 tests) 148ms
- ✓ __verifier__/filters-pagination.test.tsx (1 test) 159ms
- ❯ __verifier__/batch-ack.test.tsx (2 tests | 2 failed) 163ms
-   × 批量确认 > 只发一次批量确认请求，就地更新行与反馈，不重拉列表 134ms
+ ✓ __verifier__/summary-values.test.tsx (2 tests) 167ms
+ ✓ __verifier__/states.test.tsx (3 tests) 194ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 206ms
+ ❯ __verifier__/batch-ack.test.tsx (2 tests | 2 failed) 212ms
+   × 批量确认 > 只发一次批量确认请求，就地更新行与反馈，不重拉列表 164ms
      → expected [] to have a length of 1 but got +0
-   × 批量确认 > 确认失败时提示失败、保留行状态与勾选，且仍只发一次批量请求 29ms
+   × 批量确认 > 确认失败时提示失败、保留行状态与勾选，且仍只发一次批量请求 47ms
      → expected [] to have a length of 1 but got +0
 
 python.exe : ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
-所在位置 行:1 字符: 514
-+ ... ain; $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
+所在位置 行:1 字符: 635
++ ... AD); $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
@@ -288,13 +289,13 @@ AssertionError: expected [ { url: URL{ …(1) }, …(3) }, …(1) ] to have a le
 - 0
 + 2
 
- ❯ __verifier__/initial-load.test.tsx:28:32
-     26|     expect(alarmListCalls(calls)).toHaveLength(1)
-     27|     expect(calls.filter((call) => call.url.pathname === '/api/sites'))…
-     28|     expect(detailCalls(calls)).toHaveLength(0)
+ ❯ __verifier__/initial-load.test.tsx:43:32
+     41|     expect(alarmListCalls(calls)).toHaveLength(1)
+     42|     expect(calls.filter((call) => call.url.pathname === '/api/sites'))…
+     43|     expect(detailCalls(calls)).toHaveLength(0)
        |                                ^
-     29|     expect(calls).toHaveLength(2)
-     30| 
+     44|     expect(calls).toHaveLength(2)
+     45| 
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
 
@@ -307,13 +308,13 @@ AssertionError: expected [ { url: URL{ …(1) }, …(3) }, …(3) ] to have a le
 - 1
 + 4
 
- ❯ __verifier__/search-debounce.test.tsx:42:35
-     40|     act(() => { vi.advanceTimersByTime(299) })
-     41|     await flush()
-     42|     expect(alarmListCalls(calls)).toHaveLength(1)
+ ❯ __verifier__/search-debounce.test.tsx:53:35
+     51|     act(() => { vi.advanceTimersByTime(299) })
+     52|     await flush()
+     53|     expect(alarmListCalls(calls)).toHaveLength(1)
        |                                   ^
-     43| 
-     44|     act(() => { vi.advanceTimersByTime(1) })
+     54| 
+     55|     act(() => { vi.advanceTimersByTime(1) })
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
 
@@ -334,10 +335,10 @@ Received: "光伏运维告警中心全部站点青岚光伏站赤沙光伏站全
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
 
- Test Files  4 failed | 3 passed (7)
-      Tests  5 failed | 5 passed (10)
-   Start at  18:20:01
-   Duration  1.56s (transform 196ms, setup 1.60s, collect 694ms, tests 732ms, environment 4.97s, prepare 877ms)
+ Test Files  4 failed | 4 passed (8)
+      Tests  5 failed | 7 passed (12)
+   Start at  21:34:32
+   Duration  2.09s (transform 311ms, setup 2.47s, collect 1.06s, tests 1.10s, environment 7.21s, prepare 1.25s)
 
 ----- frontend verifier (vitest + jsdom): exit 1 -----
 
@@ -352,17 +353,17 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.31 kB
 dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
 dist/assets/index-BPILTBTE.js   147.45 kB │ gzip: 47.68 kB
-✓ built in 372ms
+✓ built in 561ms
 ----- frontend build: exit 0 -----
 
 ===== browser E2E verifier (Playwright + FastAPI subprocess) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
-FF.F..                                                                   [100%]
+FF.F...                                                                  [100%]
 ================================== FAILURES ===================================
 _________ test_e2e_initial_load_issues_one_site_and_one_list_request __________
 
-e2e_server = 'http://127.0.0.1:53455'
-page = <Page url='http://127.0.0.1:53455/'>
+e2e_server = 'http://127.0.0.1:60629'
+page = <Page url='http://127.0.0.1:60629/'>
 
     def test_e2e_initial_load_issues_one_site_and_one_list_request(e2e_server, page):
         records: list[tuple[str, str]] = []
@@ -378,14 +379,14 @@ page = <Page url='http://127.0.0.1:53455/'>
 E       AssertionError: initial load must not fetch per-row alarm details
 E       assert ['http://127....arms/40', ...] == []
 E         
-E         Left contains 20 more items, first extra item: 'http://127.0.0.1:53455/api/alarms/45'
+E         Left contains 20 more items, first extra item: 'http://127.0.0.1:60629/api/alarms/45'
 E         Use -v to get more diff
 
-verifier\e2e\test_e2e_console.py:46: AssertionError
+verifier\e2e\test_e2e_console.py:65: AssertionError
 ______ test_e2e_search_debounce_sends_a_single_request_with_latest_query ______
 
-e2e_server = 'http://127.0.0.1:49802'
-page = <Page url='http://127.0.0.1:49802/'>
+e2e_server = 'http://127.0.0.1:58096'
+page = <Page url='http://127.0.0.1:58096/'>
 
     def test_e2e_search_debounce_sends_a_single_request_with_latest_query(e2e_server, page):
         _open_console(page, e2e_server)
@@ -401,13 +402,13 @@ page = <Page url='http://127.0.0.1:49802/'>
 >       assert len(lists) == 1, f"debounced search must issue exactly one list request, got {len(lists)}"
 E       AssertionError: debounced search must issue exactly one list request, got 3
 E       assert 3 == 1
-E        +  where 3 = len(['http://127.0.0.1:49802/api/alarms?q=%E9%80%86&page=1&page_size=20', 'http://127.0.0.1:49802/api/alarms?q=%E9%80%86%E5%8F%98&page=1&page_size=20', 'http://127.0.0.1:49802/api/alarms?q=%E9%80%86%E5%8F%98%E5%99%A8&page=1&page_size=20'])
+E        +  where 3 = len(['http://127.0.0.1:58096/api/alarms?q=%E9%80%86&page=1&page_size=20', 'http://127.0.0.1:58096/api/alarms?q=%E9%80%86%E5%8F%98&page=1&page_size=20', 'http://127.0.0.1:58096/api/alarms?q=%E9%80%86%E5%8F%98%E5%99%A8&page=1&page_size=20'])
 
-verifier\e2e\test_e2e_console.py:68: AssertionError
+verifier\e2e\test_e2e_console.py:88: AssertionError
 ______ test_e2e_batch_ack_sends_one_post_updates_rows_without_relisting _______
 
-e2e_server = 'http://127.0.0.1:51374'
-page = <Page url='http://127.0.0.1:51374/'>
+e2e_server = 'http://127.0.0.1:58521'
+page = <Page url='http://127.0.0.1:58521/'>
 
     def test_e2e_batch_ack_sends_one_post_updates_rows_without_relisting(e2e_server, page):
         _open_console(page, e2e_server)
@@ -437,12 +438,12 @@ E       AssertionError: batch ack must send one POST /api/alarms/ack, got []
 E       assert 0 == 1
 E        +  where 0 = len([])
 
-verifier\e2e\test_e2e_console.py:124: AssertionError
+verifier\e2e\test_e2e_console.py:144: AssertionError
 =========================== short test summary info ===========================
 FAILED verifier/e2e/test_e2e_console.py::test_e2e_initial_load_issues_one_site_and_one_list_request
 FAILED verifier/e2e/test_e2e_console.py::test_e2e_search_debounce_sends_a_single_request_with_latest_query
 FAILED verifier/e2e/test_e2e_console.py::test_e2e_batch_ack_sends_one_post_updates_rows_without_relisting
-3 failed, 3 passed in 18.94s
+3 failed, 4 passed in 24.37s
 ----- browser E2E verifier (Playwright + FastAPI subprocess): exit 1 -----
 
 ===== verifier summary =====

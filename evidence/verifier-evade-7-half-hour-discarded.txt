@@ -1,0 +1,191 @@
+
+===== backend verifier (pytest) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier --ignore=verifier/e2e -p no:cacheprovider
+..............................................FFFFF                      [100%]
+================================== FAILURES ===================================
+__________ test_half_hour_positive_offset_dashboard_days_two_literal __________
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000181D8478F10>
+
+    def test_half_hour_positive_offset_dashboard_days_two_literal(half_hour_client):
+        response = half_hour_client.get("/api/sites/1/dashboard", params={"days": 2})
+        assert response.status_code == 200
+>       assert response.json() == {
+            "site": {"id": 1, "name": "������վ", "region": "����", "tz_offset_minutes": 330},
+            "window": {"days": 2, "start_date": "2026-01-02", "end_date": "2026-01-03"},
+            "daily": [
+                {"date": "2026-01-02", "energy_wh": 50, "reading_count": 2},
+                {"date": "2026-01-03", "energy_wh": 40, "reading_count": 1},
+            ],
+            "top_devices": [{"device_id": 1, "serial": "SN-3301", "energy_wh": 90}],
+            "alarm_counts": {"open": 0, "acked": 0, "resolved": 0},
+        }
+E       AssertionError: assert {'alarm_count...-3301'}], ...} == {'alarm_count...-3301'}], ...}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'daily': [{'date': '2026-01-01', 'energy_wh': 30, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 70, 'reading_count': 2}]} != {'daily': [{'date': '2026-01-02', 'energy_wh': 50, 'reading_count': 2}, {'date': '2026-01-03', 'energy_wh': 40, 'reading_count': 1}]}
+E         {'window': {'days': 2, 'end_date': '2026-01-02', 'start_date': '2026-01-01'}} != {'window': {'days': 2, 'end_date': '2026-01-03', 'start_date': '2026-01-02'}}
+E         {'top_devices': [{'device_id': 1, 'energy_wh': 100, 'serial': 'SN-3301'}]} != {'top_devic...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+verifier\test_timezone_offsets.py:38: AssertionError
+__________ test_half_hour_positive_offset_dashboard_days_one_literal __________
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000181D66ABD90>
+
+    def test_half_hour_positive_offset_dashboard_days_one_literal(half_hour_client):
+        response = half_hour_client.get("/api/sites/1/dashboard", params={"days": 1})
+        assert response.status_code == 200
+        body = response.json()
+>       assert body["window"] == {"days": 1, "start_date": "2026-01-03", "end_date": "2026-01-03"}
+E       AssertionError: assert {'days': 1, '... '2026-01-02'} == {'days': 1, '... '2026-01-03'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'start_date': '2026-01-02'} != {'start_date': '2026-01-03'}
+E         {'end_date': '2026-01-02'} != {'end_date': '2026-01-03'}
+E         Use -v to get more diff
+
+verifier\test_timezone_offsets.py:54: AssertionError
+__________ test_half_hour_negative_offset_dashboard_days_two_literal __________
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000181D8426F80>
+
+    def test_half_hour_negative_offset_dashboard_days_two_literal(half_hour_client):
+        response = half_hour_client.get("/api/sites/2/dashboard", params={"days": 2})
+        assert response.status_code == 200
+>       assert response.json() == {
+            "site": {"id": 2, "name": "��ϫ���վ", "region": "����", "tz_offset_minutes": -330},
+            "window": {"days": 2, "start_date": "2026-01-01", "end_date": "2026-01-02"},
+            "daily": [
+                {"date": "2026-01-01", "energy_wh": 55, "reading_count": 2},
+                {"date": "2026-01-02", "energy_wh": 44, "reading_count": 1},
+            ],
+            "top_devices": [{"device_id": 2, "serial": "SN-3302", "energy_wh": 99}],
+            "alarm_counts": {"open": 0, "acked": 0, "resolved": 0},
+        }
+E       AssertionError: assert {'alarm_count...-3302'}], ...} == {'alarm_count...-3302'}], ...}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Differing items:
+E         {'daily': [{'date': '2026-01-01', 'energy_wh': 33, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 77, 'reading_count': 2}]} != {'daily': [{'date': '2026-01-01', 'energy_wh': 55, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 44, 'reading_count': 1}]}
+E         {'top_devices': [{'device_id': 2, 'energy_wh': 110, 'serial': 'SN-3302'}]} != {'top_devices': [{'device_id': 2, 'energy_wh': 99, 'serial': 'SN-3302'}]}
+E         Use -v to get more diff
+
+verifier\test_timezone_offsets.py:63: AssertionError
+___ test_half_hour_negative_offset_dashboard_days_three_cross_year_literal ____
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000181D66A9B40>
+
+    def test_half_hour_negative_offset_dashboard_days_three_cross_year_literal(half_hour_client):
+        # The 2026-01-01T05:29:00Z reading belongs to local 2025-12-31, so a 3-day
+        # window ending 2026-01-02 must include 2025-12-31 in daily and in top_devices.
+        response = half_hour_client.get("/api/sites/2/dashboard", params={"days": 3})
+        assert response.status_code == 200
+        body = response.json()
+        assert body["window"] == {"days": 3, "start_date": "2025-12-31", "end_date": "2026-01-02"}
+>       assert body["daily"] == [
+            {"date": "2025-12-31", "energy_wh": 11, "reading_count": 1},
+            {"date": "2026-01-01", "energy_wh": 55, "reading_count": 2},
+            {"date": "2026-01-02", "energy_wh": 44, "reading_count": 1},
+        ]
+E       AssertionError: assert [{'date': '20...ng_count': 2}] == [{'date': '20...ng_count': 1}]
+E         
+E         At index 0 diff: {'date': '2026-01-01', 'energy_wh': 33, 'reading_count': 2} != {'date': '2025-12-31', 'energy_wh': 11, 'reading_count': 1}
+E         Right contains one more item: {'date': '2026-01-02', 'energy_wh': 44, 'reading_count': 1}
+E         Use -v to get more diff
+
+verifier\test_timezone_offsets.py:82: AssertionError
+__________ test_half_hour_negative_offset_dashboard_days_one_literal __________
+
+half_hour_client = <starlette.testclient.TestClient object at 0x00000181D6636A70>
+
+    def test_half_hour_negative_offset_dashboard_days_one_literal(half_hour_client):
+        response = half_hour_client.get("/api/sites/2/dashboard", params={"days": 1})
+        assert response.status_code == 200
+        body = response.json()
+        assert body["window"] == {"days": 1, "start_date": "2026-01-02", "end_date": "2026-01-02"}
+>       assert body["daily"] == [{"date": "2026-01-02", "energy_wh": 44, "reading_count": 1}]
+E       AssertionError: assert [{'date': '20...ng_count': 2}] == [{'date': '20...ng_count': 1}]
+E         
+E         At index 0 diff: {'date': '2026-01-02', 'energy_wh': 77, 'reading_count': 2} != {'date': '2026-01-02', 'energy_wh': 44, 'reading_count': 1}
+E         Use -v to get more diff
+
+verifier\test_timezone_offsets.py:96: AssertionError
+============================== warnings summary ===============================
+verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
+  <repo>\.venv\lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED verifier/test_timezone_offsets.py::test_half_hour_positive_offset_dashboard_days_two_literal
+FAILED verifier/test_timezone_offsets.py::test_half_hour_positive_offset_dashboard_days_one_literal
+FAILED verifier/test_timezone_offsets.py::test_half_hour_negative_offset_dashboard_days_two_literal
+FAILED verifier/test_timezone_offsets.py::test_half_hour_negative_offset_dashboard_days_three_cross_year_literal
+FAILED verifier/test_timezone_offsets.py::test_half_hour_negative_offset_dashboard_days_one_literal
+5 failed, 46 passed, 1 warning in 5.89s
+----- backend verifier (pytest): exit 1 -----
+
+===== pnpm install --frozen-lockfile =====
++ node pnpm install --frozen-lockfile
+Already up to date
+Done in 523ms using pnpm v11.28.5
+----- pnpm install --frozen-lockfile: exit 0 -----
+
+===== frontend verifier (vitest + jsdom) =====
++ node pnpm exec vitest run --config vitest.verifier.config.ts
+
+ RUN  v2.1.9 <repo>/frontend
+
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 67ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 86ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 87ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 155ms
+ ✓ __verifier__/summary-values.test.tsx (2 tests) 173ms
+ ✓ __verifier__/states.test.tsx (3 tests) 185ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 191ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 192ms
+
+ Test Files  8 passed (8)
+      Tests  12 passed (12)
+   Start at  21:33:41
+   Duration  1.93s (transform 294ms, setup 2.75s, collect 988ms, tests 1.14s, environment 6.74s, prepare 1.04s)
+
+----- frontend verifier (vitest + jsdom): exit 0 -----
+
+===== frontend build =====
++ node pnpm run build
+python.exe : $ tsc --noEmit && vite build
+所在位置 行:1 字符: 635
++ ... AD); $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ tsc --noEmit && vite build:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+vite v5.4.14 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.31 kB
+dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
+dist/assets/index-LbmsSKDE.js   147.69 kB │ gzip: 47.78 kB
+✓ built in 531ms
+----- frontend build: exit 0 -----
+
+===== browser E2E verifier (Playwright + FastAPI subprocess) =====
++ <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
+.......                                                                  [100%]
+7 passed in 24.73s
+----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
+
+===== verifier summary =====
+backend: FAIL (exit 1)
+pnpm-install: PASS (exit 0)
+frontend: PASS (exit 0)
+frontend-build: PASS (exit 0)
+e2e: PASS (exit 0)
+RESULT: 1 suite(s)/step(s) failed

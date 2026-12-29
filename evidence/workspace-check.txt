@@ -1,14 +1,9 @@
-workspace_commit=eef0b150d155586a0234d78b4d0d5a7e26479469
+workspace_commit=c773ab53f2be3b3ada2336d052f34bceda5cf182
 workspace_branch=workspace
 tracked_files=31
---- frontend install ---
+--- frontend install/test/build ---
 [WARN] The store at <user>\AppData\Local\pnpm\store\v11 is not used because packages cannot be hard linked from it into this project. Using the store at D:\.pnpm-store\v11 instead. Set storeDir to choose the store.
-[ERR_PNPM_NO_LOCKFILE] Cannot install with "frozen-lockfile" because pnpm-lock.yaml is absent
-
-Note that in CI environments this setting is true by default. If you still need to run install in such cases, use "pnpm install --no-frozen-lockfile"
-pnpm_install_exit=1
-[WARN] The store at <user>\AppData\Local\pnpm\store\v11 is not used because packages cannot be hard linked from it into this project. Using the store at D:\.pnpm-store\v11 instead. Set storeDir to choose the store.
-✓ Lockfile passes supply-chain policies (verified 47m ago)
+✓ Lockfile passes supply-chain policies (verified 3h ago)
 Lockfile is up to date, resolution step is skipped
 Progress: resolved 1, reused 0, downloaded 0, added 0
 Packages: +167
@@ -16,7 +11,7 @@ Packages: +167
 Packages are hard linked from the content-addressable store to the virtual store.
   Content-addressable store is at: D:\.pnpm-store\v11
   Virtual store is at:             node_modules/.pnpm
-Progress: resolved 167, reused 167, downloaded 0, added 166
+Progress: resolved 167, reused 167, downloaded 0, added 124
 Progress: resolved 167, reused 167, downloaded 0, added 167, done
 .../esbuild@0.21.5/node_modules/esbuild postinstall$ node install.js
 .../esbuild@0.21.5/node_modules/esbuild postinstall: Done
@@ -35,10 +30,11 @@ devDependencies:
 + vite 5.4.14
 + vitest 2.1.9
 
-Done in 2.1s using pnpm v11.28.5
+Done in 2.4s using pnpm v11.28.5
+pnpm_install_exit=0
 node.exe : $ vitest run
-所在位置 行:1 字符: 1137
-+ ... ntend; $o = & 'node' '<runtime>\resources\ru ...
+所在位置 行:1 字符: 1026
++ ... CODE"; $o = & 'node' '<runtime>\resources\ru ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ($ vitest run:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
@@ -46,16 +42,16 @@ node.exe : $ vitest run
 
  RUN  v2.1.9 <workspace-clone>/frontend
 
- ✓ src/__tests__/App.test.tsx (1 test) 30ms
+ ✓ src/__tests__/App.test.tsx (1 test) 35ms
 
  Test Files  1 passed (1)
       Tests  1 passed (1)
-   Start at  18:31:47
-   Duration  1.11s (transform 44ms, setup 0ms, collect 220ms, tests 30ms, environment 549ms, prepare 99ms)
+   Start at  21:40:42
+   Duration  1.39s (transform 56ms, setup 0ms, collect 286ms, tests 35ms, environment 671ms, prepare 132ms)
 
 pnpm_test_exit=0
 node.exe : $ tsc --noEmit && vite build
-所在位置 行:1 字符: 1316
+所在位置 行:1 字符: 1205
 + ... CODE"; $o = & 'node' '<runtime>\resources\ru ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ($ tsc --noEmit && vite build:String) [], RemoteException
@@ -69,12 +65,12 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.31 kB
 dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
 dist/assets/index-BPILTBTE.js   147.45 kB │ gzip: 47.68 kB
-✓ built in 379ms
+✓ built in 551ms
 pnpm_build_exit=0
 --- backend install + smoke ---
+backend_requirements_installed_in_previous_step_exit=0
 health: {"status":"ok"}
 sites: 16 first: 北岭光伏站
 alarms: total= 1200 page_items= 5 total_pages= 240
 index: status= 200 contains_title= True
 smoke_exit=0
-
