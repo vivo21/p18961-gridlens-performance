@@ -1,8 +1,16 @@
-"""Real-browser E2E checks over the built React bundle and a real FastAPI server."""
+"""Real-browser E2E checks over the built React bundle and a real FastAPI server.
+
+Selectors rely on the accessible contract in TASK.md §6 (table/row roles, control
+labels, button and status texts). They deliberately do not reference CSS class
+names. Query parameters equal to the server defaults (page=1, page_size=20) may
+be omitted by the client and are treated as equivalent here.
+"""
 from __future__ import annotations
 
 import re
 from urllib.parse import parse_qs, urlparse
+
+from playwright.sync_api import expect as pw_expect
 
 LATIN_WORD = re.compile(r"[A-Za-z]{4,}")
 
@@ -27,10 +35,21 @@ def _detail_gets(records):
     ]
 
 
+def _rows(page):
+    """Alarm data rows by table role semantics (every data row has its checkbox)."""
+    return page.get_by_role("row").filter(has=page.get_by_role("checkbox"))
+
+
 def _open_console(page, base_url):
     page.goto(base_url + "/")
-    page.wait_for_selector("table.alarms tbody tr")
+    _rows(page).first.wait_for()
     page.wait_for_timeout(400)
+
+
+def _assert_summary(text: str, expected: dict[str, int]) -> None:
+    for label, value in expected.items():
+        pattern = re.compile(label + r"\s*[:：]?\s*" + str(value) + r"(?!\d)")
+        assert pattern.search(text), f"汇总区应显示「{label} {value}」，实际文本：{text}"
 
 
 def test_e2e_initial_load_issues_one_site_and_one_list_request(e2e_server, page):
@@ -45,10 +64,11 @@ def test_e2e_initial_load_issues_one_site_and_one_list_request(e2e_server, page)
     assert len(sites) == 1, f"expected exactly one site request on load, got {sites}"
     assert _detail_gets(records) == [], "initial load must not fetch per-row alarm details"
 
-    assert page.title() == "光伏运维告警中心"
-    rows = page.locator("table.alarms tbody tr")
+    assert "光伏运维告警中心" in page.locator("body").inner_text()
+    assert page.get_by_role("table").count() >= 1
+    rows = _rows(page)
     assert rows.count() == 20
-    first = rows.nth(0).inner_text()
+    first = rows.first.inner_text()
     assert "45" in first and "逆变器温度过高" in first and "待确认" in first
     visible = page.locator("body").inner_text()
     assert LATIN_WORD.search(visible) is None, f"visible UI text leaked a Latin word: {LATIN_WORD.search(visible)}"
@@ -68,10 +88,10 @@ def test_e2e_search_debounce_sends_a_single_request_with_latest_query(e2e_server
     assert len(lists) == 1, f"debounced search must issue exactly one list request, got {len(lists)}"
     query = parse_qs(urlparse(lists[0]).query)
     assert query.get("q") == ["逆变器"]
-    assert query.get("page") == ["1"]
-    rows = page.locator("table.alarms tbody tr")
-    assert rows.count() == 9
-    first = rows.nth(0).inner_text()
+    assert query.get("page", ["1"]) == ["1"]
+    rows = _rows(page)
+    pw_expect(rows).to_have_count(9)
+    first = rows.first.inner_text()
     assert "45" in first and "逆变器温度过高" in first
     assert "第 1 / 1 页" in page.locator("body").inner_text()
 
@@ -90,9 +110,9 @@ def test_e2e_pagination_requests_page_two_and_renders_it(e2e_server, page):
     lists = _list_gets(records)
     assert len(lists) == 1, f"paging must issue exactly one list request, got {len(lists)}"
     assert parse_qs(urlparse(lists[0]).query).get("page") == ["2"]
-    rows = page.locator("table.alarms tbody tr")
-    assert rows.count() == 20
-    first = rows.nth(0).inner_text()
+    rows = _rows(page)
+    pw_expect(rows).to_have_count(20)
+    first = rows.first.inner_text()
     assert "25" in first and "逆变器温度过高" in first
     assert page.get_by_role("button", name="上一页").is_enabled()
     assert page.get_by_role("button", name="下一页").is_enabled()
@@ -126,11 +146,26 @@ def test_e2e_batch_ack_sends_one_post_updates_rows_without_relisting(e2e_server,
     assert _list_gets(records) == [], "batch ack must update rows locally without re-fetching the list"
     assert _detail_gets(records) == []
 
-    row = page.locator("tbody tr").filter(has=page.get_by_label("选择告警 45"))
+    row = _rows(page).filter(has=page.get_by_label("选择告警 45"))
     row_text = row.inner_text()
     assert "已确认" in row_text and "待确认" not in row_text
     assert not page.get_by_label("选择告警 45").is_checked()
     assert not page.get_by_label("选择告警 42").is_checked()
+
+
+def test_e2e_summary_counts_follow_response_summary_and_ignore_status_filter(e2e_server, page):
+    _open_console(page, e2e_server)
+    region = page.get_by_role("region", name="告警汇总")
+    _assert_summary(region.inner_text(), {"待确认": 15, "已确认": 15, "已解决": 15})
+
+    page.get_by_label("状态").select_option("open")
+    pw_expect(_rows(page)).to_have_count(15)
+    page.wait_for_timeout(200)
+    # summary ignores the status filter: after filtering to open rows the three
+    # totals must still be the response summary 15/15/15 (not 15/0/0 from rows).
+    _assert_summary(region.inner_text(), {"待确认": 15, "已确认": 15, "已解决": 15})
+    table_text = page.get_by_role("table").inner_text()
+    assert "待确认" in table_text and "已确认" not in table_text and "已解决" not in table_text
 
 
 def test_e2e_empty_search_shows_empty_state(e2e_server, page):
@@ -138,7 +173,7 @@ def test_e2e_empty_search_shows_empty_state(e2e_server, page):
     search = page.get_by_label("搜索告警内容或设备序列号")
     search.fill("不存在的告警内容")
     page.get_by_text("暂无告警").wait_for()
-    assert page.locator("table.alarms").count() == 0
+    pw_expect(_rows(page)).to_have_count(0)
     assert "第 1 / 1 页" in page.locator("body").inner_text()
 
 
@@ -156,8 +191,8 @@ def test_e2e_list_failure_shows_error_and_retry_recovers(e2e_server, page):
     page.goto(e2e_server + "/")
     page.get_by_text("加载失败").wait_for()
     page.get_by_role("button", name="重试").click()
-    page.wait_for_selector("table.alarms tbody tr")
+    _rows(page).first.wait_for()
     page.wait_for_timeout(300)
     assert attempts["count"] >= 2
-    assert page.locator("table.alarms tbody tr").count() == 20
+    pw_expect(_rows(page)).to_have_count(20)
     assert "加载失败" not in page.locator("body").inner_text()

@@ -7,6 +7,8 @@ import {
   ITEM_PAGE2,
   SITES,
   alarmListCalls,
+  effectivePage,
+  effectivePageSize,
   flush,
   installFetch,
   jsonResponse,
@@ -58,8 +60,8 @@ describe('筛选与翻页', () => {
     lists = alarmListCalls(calls)
     let last = lists[lists.length - 1].url.searchParams
     expect(last.get('status')).toBe('open')
-    expect(last.get('page')).toBe('1')
-    expect(last.get('page_size')).toBe('20')
+    expect(effectivePage(lists[lists.length - 1])).toBe('1')
+    expect(effectivePageSize(lists[lists.length - 1])).toBe('20')
     expect(rootText()).toContain('第 1 / 3 页')
 
     fireEvent.change(screen.getByLabelText('级别'), { target: { value: 'critical' } })
@@ -68,7 +70,7 @@ describe('筛选与翻页', () => {
     last = lists[lists.length - 1].url.searchParams
     expect(last.get('severity')).toBe('critical')
     expect(last.get('status')).toBe('open')
-    expect(last.get('page')).toBe('1')
+    expect(effectivePage(lists[lists.length - 1])).toBe('1')
 
     fireEvent.change(screen.getByLabelText('站点'), { target: { value: '2' } })
     await flush()
@@ -77,6 +79,6 @@ describe('筛选与翻页', () => {
     expect(last.get('site_id')).toBe('2')
     expect(last.get('severity')).toBe('critical')
     expect(last.get('status')).toBe('open')
-    expect(last.get('page')).toBe('1')
+    expect(effectivePage(lists[lists.length - 1])).toBe('1')
   })
 })

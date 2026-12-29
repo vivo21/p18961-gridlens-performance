@@ -39,6 +39,17 @@ def tie_client(tie_template, tmp_path):
 
 
 @pytest.fixture(scope="session")
+def half_hour_template(tmp_path_factory) -> pathlib.Path:
+    return support.build_half_hour_db(tmp_path_factory.mktemp("half_hour") / "half_hour.sqlite3")
+
+
+@pytest.fixture()
+def half_hour_client(half_hour_template, tmp_path):
+    db = support.copy_db(half_hour_template, tmp_path / "half_hour.sqlite3")
+    return support.client_for(db)
+
+
+@pytest.fixture(scope="session")
 def scale_template(tmp_path_factory) -> pathlib.Path:
     return support.build_scale_db(tmp_path_factory.mktemp("scale") / "scale.sqlite3")
 

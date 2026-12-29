@@ -65,7 +65,7 @@ def test_dashboard_negative_offset_local_day_boundary_literal(small_client):
     }
 
 
-def test_dashboard_half_hour_offset_and_days_two_literal(small_client):
+def test_dashboard_negative_full_hour_offset_days_two_literal(small_client):
     response = small_client.get("/api/sites/2/dashboard", params={"days": 2})
     assert response.status_code == 200
     body = response.json()

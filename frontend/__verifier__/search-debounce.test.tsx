@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import App from '../src/App'
-import { ALL_ITEMS, ITEMS, SITES, alarmListCalls, flush, installFetch, jsonResponse, pageOf } from './helpers'
+import {
+  ALL_ITEMS,
+  ITEMS,
+  SITES,
+  alarmListCalls,
+  effectivePage,
+  effectivePageSize,
+  flush,
+  installFetch,
+  jsonResponse,
+  pageOf,
+} from './helpers'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -47,7 +58,7 @@ describe('搜索防抖', () => {
     const lists = alarmListCalls(calls)
     expect(lists).toHaveLength(2)
     expect(lists[1].url.searchParams.get('q')).toBe('风机转速')
-    expect(lists[1].url.searchParams.get('page')).toBe('1')
-    expect(lists[1].url.searchParams.get('page_size')).toBe('20')
+    expect(effectivePage(lists[1])).toBe('1')
+    expect(effectivePageSize(lists[1])).toBe('20')
   })
 })

@@ -1,5 +1,5 @@
-import { vi } from 'vitest'
-import { act } from '@testing-library/react'
+import { expect, vi } from 'vitest'
+import { act, screen } from '@testing-library/react'
 import type { AlarmItem, AlarmPage, AckBatchResponse, Site } from '../src/types'
 
 export const SITES: Site[] = [
@@ -134,6 +134,36 @@ export function installFetch(handler: (call: Call) => Response | Promise<Respons
 
 export function alarmListCalls(calls: Call[]): Call[] {
   return calls.filter((call) => call.url.pathname === '/api/alarms' && call.method === 'GET')
+}
+
+// The server defaults are page=1 and page_size=20 (TASK.md §4.3). A client is
+// free to omit parameters whose value equals the server default.
+export function effectivePage(call: Call): string {
+  return call.url.searchParams.get('page') ?? '1'
+}
+
+export function effectivePageSize(call: Call): string {
+  return call.url.searchParams.get('page_size') ?? '20'
+}
+
+export function summaryRegionText(): string {
+  const region = screen.getByRole('region', { name: '告警汇总' })
+  return region.textContent ?? ''
+}
+
+export function expectSummaryCounts(
+  text: string,
+  expected: { open: number; acked: number; resolved: number },
+): void {
+  const entries: [string, number][] = [
+    ['待确认', expected.open],
+    ['已确认', expected.acked],
+    ['已解决', expected.resolved],
+  ]
+  for (const [label, value] of entries) {
+    const pattern = new RegExp(label + '\\s*[:：]?\\s*' + value + '(?!\\d)')
+    expect(pattern.test(text), `汇总区应显示「${label} ${value}」，实际文本：${text}`).toBe(true)
+  }
 }
 
 export function detailCalls(calls: Call[]): Call[] {

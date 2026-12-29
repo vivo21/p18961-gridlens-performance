@@ -263,6 +263,42 @@ def build_tie_db(path: pathlib.Path) -> pathlib.Path:
 
 
 # --------------------------------------------------------------------------
+# Half-hour offset fixture: +330 and -330 minute sites with readings that
+# straddle their local-day boundaries (18:29Z/18:30Z for +330, 05:29Z/05:30Z
+# for -330).  A locale that discards the 30-minute component produces wrong
+# windows, daily buckets and totals on this fixture.
+# --------------------------------------------------------------------------
+HALF_HOUR_SITES = [
+    (1, "东岭光伏站", "华东", 330),
+    (2, "西汐光伏站", "西北", -330),
+]
+HALF_HOUR_DEVICES = [
+    (1, 1, "SN-3301", "GLX-10K", 10),
+    (2, 2, "SN-3302", "GLX-10K", 10),
+]
+HALF_HOUR_READINGS = [
+    (1, 1, "2026-01-01T18:29:00Z", 10, 100),
+    (2, 1, "2026-01-01T18:30:00Z", 20, 110),
+    (3, 1, "2026-01-02T18:29:00Z", 30, 120),
+    (4, 1, "2026-01-02T18:30:00Z", 40, 130),
+    (5, 2, "2026-01-01T05:29:00Z", 11, 200),
+    (6, 2, "2026-01-01T05:30:00Z", 22, 210),
+    (7, 2, "2026-01-02T05:29:00Z", 33, 220),
+    (8, 2, "2026-01-02T05:30:00Z", 44, 230),
+]
+
+
+def build_half_hour_db(path: pathlib.Path) -> pathlib.Path:
+    conn = _create_schema(path)
+    conn.executemany("INSERT INTO sites (id, name, region, tz_offset_minutes) VALUES (?, ?, ?, ?)", HALF_HOUR_SITES)
+    conn.executemany("INSERT INTO devices (id, site_id, serial, model, rated_kw) VALUES (?, ?, ?, ?, ?)", HALF_HOUR_DEVICES)
+    conn.executemany("INSERT INTO readings (id, device_id, ts, energy_wh, power_w) VALUES (?, ?, ?, ?, ?)", HALF_HOUR_READINGS)
+    conn.commit()
+    conn.close()
+    return path
+
+
+# --------------------------------------------------------------------------
 # Scale fixture: 24 sites, 192 devices, 138,240 readings, 3,000 alarms.
 # --------------------------------------------------------------------------
 SCALE_SITES = 24

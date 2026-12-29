@@ -1,7 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import App from '../src/App'
-import { ALL_ITEMS, ITEMS, SITES, alarmListCalls, detailCalls, flush, installFetch, jsonResponse, pageOf, rootText } from './helpers'
+import {
+  ALL_ITEMS,
+  ITEMS,
+  SITES,
+  alarmListCalls,
+  detailCalls,
+  effectivePage,
+  effectivePageSize,
+  expectSummaryCounts,
+  flush,
+  installFetch,
+  jsonResponse,
+  pageOf,
+  rootText,
+  summaryRegionText,
+} from './helpers'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -29,8 +44,9 @@ describe('首屏加载', () => {
     expect(calls).toHaveLength(2)
 
     const firstList = alarmListCalls(calls)[0]
-    expect(firstList.url.searchParams.get('page')).toBe('1')
-    expect(firstList.url.searchParams.get('page_size')).toBe('20')
+    expect(effectivePage(firstList)).toBe('1')
+    expect(effectivePageSize(firstList)).toBe('20')
+    expectSummaryCounts(summaryRegionText(), { open: 1, acked: 1, resolved: 0 })
 
     expect(rootText()).toContain('光伏运维告警中心')
     const table = screen.getByRole('table')
