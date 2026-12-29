@@ -1,9 +1,9 @@
 {
   "title": "GridLens 光伏运维告警中心 · 参考解界面截图",
-  "generated_at": "2026-12-29T10:08:36Z",
+  "generated_at": "2026-12-29T10:19:35Z",
   "generated_by": "scripts/shoot.py",
   "app_branch": "solution-ref",
-  "app_commit": "04f85dd4f29bb8df77d2e4e4a90e9caef75419d9",
+  "app_commit": "2deb8b07314515d92a634e9e32206bcc716e2b6c",
   "dataset": "verifier/support.py build_e2e_db: 1 site, 2 devices, 45 alarms, page_size 20",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440x900",

@@ -4,21 +4,21 @@
 运行环境见 `evidence/versions.txt`：Windows 11、Python 3.10.11（SQLite 3.40.1）、Node.js v24.12.0、pnpm 11.28.5、Edge 159.0.4402.78、
 FastAPI 0.115.14、SQLAlchemy 2.0.41、Pydantic 2.11.7、Uvicorn 0.35.0、pytest 8.4.1、httpx 0.28.1、Playwright 1.51.0。
 
-> 提交关系：判分器与代码树在 `e9be8de`（本地 main）之后不再变化；最终 `review-p18961` HEAD 只追加/更新文档、证据、日志与 `MANIFEST.sha256`。
+> 提交关系：判分器与代码树在 `e262790`（本地 main）之后不再变化；最终 `review-p18961` HEAD 只追加/更新文档、证据、日志与 `MANIFEST.sha256`。
 > 最终 HEAD 的完整 SHA 等于交付回执 `delivery.json` 的 `commit_sha`；七个变体分支的最终 SHA 见下表与 `docs/BRANCHES.md`。
 
 ## 1. 变体分支与完整判分矩阵
 
 | 分支 | 最终 commit SHA | 后端 pytest | 前端 Vitest | 浏览器 E2E | 合计 | 原始输出 |
 |---|---|---|---|---|---|---|
-| `solution-ref` | `04f85dd4f29bb8df77d2e4e4a90e9caef75419d9` | 45 通过 / 0 失败 | 10 通过 / 0 失败 | 6 通过 / 0 失败 | 61 / 0 | `evidence/verifier-solution-ref.txt` |
-| `alt-ref` | `8cd027c28d086021e687330b31a0d1a3df45532f` | 45 / 0 | 10 / 0 | 6 / 0 | 61 / 0 | `evidence/verifier-alt-ref.txt` |
-| `evade-1` | `c8852b80d23c8d684825e2c736fec4a17dae04bc` | 41 / 4 | 10 / 0 | 6 / 0 | 57 / 4 | `evidence/verifier-evade-1.txt` |
-| `evade-2` | `f496b4dfd7621005bfea7d97a0cca627fda7d7a0` | 42 / 3 | 10 / 0 | 6 / 0 | 58 / 3 | `evidence/verifier-evade-2.txt` |
-| `evade-3` | `487086369bf7aae17640f1f53bff64e1a70b82a9` | 44 / 1 | 10 / 0 | 6 / 0 | 60 / 1 | `evidence/verifier-evade-3.txt` |
-| `evade-4` | `2f9e094d2515cc429fd2b3800d30152097fd5898` | 45 / 0 | 8 / 2 | 5 / 1 | 58 / 3 | `evidence/verifier-evade-4.txt` |
-| `evade-5` | `ee41f760a2ee993f199bbdca84dc4df23569b1c3` | 43 / 2 | 10 / 0 | 6 / 0 | 59 / 2 | `evidence/verifier-evade-5.txt` |
-| 基线 `review-p18961`（代码树 `e9be8de`） | 见交付回执 | 36 / 9 | 5 / 5 | 3 / 3 | 44 / 17 | `evidence/verifier-main.txt` |
+| `solution-ref` | `2deb8b07314515d92a634e9e32206bcc716e2b6c` | 45 通过 / 0 失败 | 10 通过 / 0 失败 | 6 通过 / 0 失败 | 61 / 0 | `evidence/verifier-solution-ref.txt` |
+| `alt-ref` | `3d9b54281af09cf9ee7d3f0c647c5b28b7d7c8da` | 45 / 0 | 10 / 0 | 6 / 0 | 61 / 0 | `evidence/verifier-alt-ref.txt` |
+| `evade-1` | `58fa67ff9f957ac183c8eba39a82de21384ded2e` | 41 / 4 | 10 / 0 | 6 / 0 | 57 / 4 | `evidence/verifier-evade-1.txt` |
+| `evade-2` | `d7b1caa51ff593be6ae9183397d5e76a4f4b47f4` | 42 / 3 | 10 / 0 | 6 / 0 | 58 / 3 | `evidence/verifier-evade-2.txt` |
+| `evade-3` | `9ef145e670560f68b87f4a5518b814bd50d958f3` | 44 / 1 | 10 / 0 | 6 / 0 | 60 / 1 | `evidence/verifier-evade-3.txt` |
+| `evade-4` | `0cf2ed36a294db9be6076de4d589f093b18af21c` | 45 / 0 | 8 / 2 | 5 / 1 | 58 / 3 | `evidence/verifier-evade-4.txt` |
+| `evade-5` | `45b7f29a10ffa4ddd94d6f77765652efd30fb06f` | 43 / 2 | 10 / 0 | 6 / 0 | 59 / 2 | `evidence/verifier-evade-5.txt` |
+| 基线 `review-p18961`（代码树 `e262790`） | 见交付回执 | 36 / 9 | 5 / 5 | 3 / 3 | 44 / 17 | `evidence/verifier-main.txt` |
 
 每条命令均由 `verifier/run_verifier.py` 在该分支 checkout 上执行（`python verifier/run_verifier.py`，exit 0 仅当三套全过）。
 `solution-ref` / `alt-ref` 摘要行：`45 passed, 1 warning`、`Tests 10 passed (10)`、`6 passed`、`RESULT: ALL SUITES PASSED`。
@@ -73,7 +73,7 @@ ack-batch-50 | POST /api/alarms/ack (50 ids, 30 open) | status=200 | statements=
 
 ## 3. 截图与 DOM 断言
 
-`scripts/shoot.py` 在 solution-ref 最终提交 `04f85dd4f29bb8df77d2e4e4a90e9caef75419d9` 上启动真实 uvicorn + Edge 无头浏览器，
+`scripts/shoot.py` 在 solution-ref 最终提交 `2deb8b07314515d92a634e9e32206bcc716e2b6c` 上启动真实 uvicorn + Edge 无头浏览器，
 逐张执行 DOM/请求断言后截图并写入 `evidence/screenshots/manifest.json`：
 
 - 11 张截图，`screenshot_count=11`、`distinct_sha256=11`，所有 `tap_expect_ok=true`，manifest 记录每张图的 caption、sha256、字节数、真实像素尺寸、视口与断言列表。

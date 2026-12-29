@@ -8,13 +8,13 @@ verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-45 passed, 1 warning in 3.57s
+45 passed, 1 warning in 3.71s
 ----- backend verifier (pytest): exit 0 -----
 
 ===== pnpm install --frozen-lockfile =====
 + node pnpm install --frozen-lockfile
 Already up to date
-Done in 367ms using pnpm v11.28.5
+Done in 353ms using pnpm v11.28.5
 ----- pnpm install --frozen-lockfile: exit 0 -----
 
 ===== frontend verifier (vitest + jsdom) =====
@@ -22,18 +22,18 @@ Done in 367ms using pnpm v11.28.5
 
  RUN  v2.1.9 <repo>/frontend
 
- ✓ __verifier__/copy-labels.test.tsx (1 test) 66ms
- ✓ __verifier__/stale-response.test.tsx (1 test) 89ms
- ✓ __verifier__/search-debounce.test.tsx (1 test) 91ms
- ✓ __verifier__/initial-load.test.tsx (1 test) 143ms
- ✓ __verifier__/batch-ack.test.tsx (2 tests) 181ms
- ✓ __verifier__/states.test.tsx (3 tests) 178ms
- ✓ __verifier__/filters-pagination.test.tsx (1 test) 193ms
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 51ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 77ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 71ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 125ms
+ ✓ __verifier__/states.test.tsx (3 tests) 168ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 175ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 181ms
 
  Test Files  7 passed (7)
       Tests  10 passed (10)
-   Start at  18:09:55
-   Duration  1.72s (transform 256ms, setup 1.81s, collect 857ms, tests 941ms, environment 5.34s, prepare 868ms)
+   Start at  18:16:12
+   Duration  1.55s (transform 151ms, setup 1.52s, collect 653ms, tests 849ms, environment 4.95s, prepare 876ms)
 
 ----- frontend verifier (vitest + jsdom): exit 0 -----
 
@@ -54,13 +54,13 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.31 kB
 dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
 dist/assets/index-DudRlxEJ.js   148.92 kB │ gzip: 48.00 kB
-✓ built in 386ms
+✓ built in 382ms
 ----- frontend build: exit 0 -----
 
 ===== browser E2E verifier (Playwright + FastAPI subprocess) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
 ......                                                                   [100%]
-6 passed in 19.39s
+6 passed in 19.58s
 ----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
 
 ===== verifier summary =====

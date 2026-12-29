@@ -54,6 +54,9 @@ FORBIDDEN_WORDS = {
 # package test that enumerates these words as forbidden patterns are skipped,
 # as are unified diff files (code identifiers are not proposal prose).
 WORD_SCAN_SKIP = {"scripts/content_gate.py", "verifier/test_package.py"}
+# The scanner's own pattern definitions necessarily mention the path shapes it
+# looks for, so the local-path scan skips the scanner file itself.
+LOCAL_SCAN_SKIP = {"scripts/content_gate.py"}
 
 
 def tracked_files() -> list[str]:
@@ -102,6 +105,8 @@ def main() -> int:
             if pattern.search(text):
                 token_hits.append(f"{name}:{label}")
         for label, pattern in LOCAL_PATH_PATTERNS.items():
+            if name in LOCAL_SCAN_SKIP:
+                continue
             if pattern.search(text):
                 local_hits.append(f"{name}:{label}")
         for label, pattern in FORBIDDEN_WORDS.items():

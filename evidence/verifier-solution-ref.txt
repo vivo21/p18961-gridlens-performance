@@ -8,13 +8,13 @@ verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-45 passed, 1 warning in 3.90s
+45 passed, 1 warning in 4.06s
 ----- backend verifier (pytest): exit 0 -----
 
 ===== pnpm install --frozen-lockfile =====
 + node pnpm install --frozen-lockfile
 Already up to date
-Done in 370ms using pnpm v11.28.5
+Done in 360ms using pnpm v11.28.5
 ----- pnpm install --frozen-lockfile: exit 0 -----
 
 ===== frontend verifier (vitest + jsdom) =====
@@ -22,18 +22,18 @@ Done in 370ms using pnpm v11.28.5
 
  RUN  v2.1.9 <repo>/frontend
 
- ✓ __verifier__/copy-labels.test.tsx (1 test) 46ms
- ✓ __verifier__/stale-response.test.tsx (1 test) 71ms
- ✓ __verifier__/search-debounce.test.tsx (1 test) 71ms
- ✓ __verifier__/initial-load.test.tsx (1 test) 123ms
- ✓ __verifier__/batch-ack.test.tsx (2 tests) 149ms
- ✓ __verifier__/filters-pagination.test.tsx (1 test) 150ms
- ✓ __verifier__/states.test.tsx (3 tests) 158ms
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 73ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 89ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 92ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 150ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 196ms
+ ✓ __verifier__/states.test.tsx (3 tests) 203ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 209ms
 
  Test Files  7 passed (7)
       Tests  10 passed (10)
-   Start at  18:09:26
-   Duration  1.58s (transform 182ms, setup 1.71s, collect 710ms, tests 769ms, environment 4.94s, prepare 889ms)
+   Start at  18:15:44
+   Duration  1.75s (transform 200ms, setup 1.81s, collect 761ms, tests 1.01s, environment 5.74s, prepare 890ms)
 
 ----- frontend verifier (vitest + jsdom): exit 0 -----
 
@@ -54,13 +54,13 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.31 kB
 dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
 dist/assets/index-LbmsSKDE.js   147.69 kB │ gzip: 47.78 kB
-✓ built in 384ms
+✓ built in 378ms
 ----- frontend build: exit 0 -----
 
 ===== browser E2E verifier (Playwright + FastAPI subprocess) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
 ......                                                                   [100%]
-6 passed in 19.47s
+6 passed in 19.08s
 ----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
 
 ===== verifier summary =====

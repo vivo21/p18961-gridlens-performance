@@ -5,7 +5,7 @@
 ================================== FAILURES ===================================
 _________________ test_dashboard_site1_literal_default_window _________________
 
-small_client = <starlette.testclient.TestClient object at 0x000002A74CF417B0>
+small_client = <starlette.testclient.TestClient object at 0x0000028FE1083CD0>
 
     def test_dashboard_site1_literal_default_window(small_client):
         response = small_client.get("/api/sites/1/dashboard")
@@ -15,15 +15,15 @@ E       AssertionError: assert {'alarm_count...-0001'}], ...} == {'alarm_count..
 E         
 E         Omitting 3 identical items, use -vv to show
 E         Differing items:
-E         {'window': {'days': 7, 'end_date': '2026-01-05', 'start_date': '2025-12-30'}} != {'window': {'days': 7, 'end_date': '2026-01-06', 'start_date': '2025-12-31'}}
-E         {'daily': [{'date': '2026-01-01', 'energy_wh': 410, 'reading_count': 3}, {'date': '2026-01-02', 'energy_wh': 680, 'reading_count': 4}, {'date': '2026-01-05', 'energy_wh': 520, 'reading_count': 3}]} != {'daily': [{'date': '2026-01-01', 'energy_wh': 300, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 570, 'rea...e': '2026-01-03', 'energy_wh': 220, '...
+E         {'daily': [{'date': '2026-01-01', 'energy_wh': 410, 'reading_count': 3}, {'date': '2026-01-02', 'energy_wh': 680, 'reading_count': 4}, {'date': '2026-01-05', 'energy_wh': 520, 'reading_count': 3}]} != {'daily': [{'date': '2026-01-01', 'energy_wh': 300, 'reading_count': 2}, {'date': '2026-01-02', 'energy_wh': 570, 'rea...e': '2026-01-03', 'energy_wh': 220, 'reading_count': 1}, {'date': '2026-01-06', 'energy_wh': 520, 'reading_count': 3}]}
+E         {'window': {'days': 7, 'end_date': '2026-01-05', 'start_date': '2025-12-30'}...
 E         
 E         ...Full output truncated (2 lines hidden), use '-vv' to show
 
 verifier\test_dashboard.py:32: AssertionError
 ________ test_dashboard_site1_days_one_window_is_latest_local_day_only ________
 
-small_client = <starlette.testclient.TestClient object at 0x000002A74EF71A20>
+small_client = <starlette.testclient.TestClient object at 0x0000028FE30BDA50>
 
     def test_dashboard_site1_days_one_window_is_latest_local_day_only(small_client):
         response = small_client.get("/api/sites/1/dashboard", params={"days": 1})
@@ -42,14 +42,14 @@ E       AssertionError: assert {'alarm_count...-0002'}], ...} == {'alarm_count..
 E         
 E         Omitting 3 identical items, use -vv to show
 E         Differing items:
-E         {'window': {'days': 1, 'end_date': '2026-01-05', 'start_date': '2026-01-05'}} != {'window': {'days': 1, 'end_date': '2026-01-06', 'start_date': '2026-01-06'}}
 E         {'daily': [{'date': '2026-01-05', 'energy_wh': 520, 'reading_count': 3}]} != {'daily': [{'date': '2026-01-06', 'energy_wh': 520, 'reading_count': 3}]}
+E         {'window': {'days': 1, 'end_date': '2026-01-05', 'start_date': '2026-01-05'}} != {'window': {'days': 1, 'end_date': '2026-01-06', 'start_date': '2026-01-06'}}
 E         Use -v to get more diff
 
 verifier\test_dashboard.py:38: AssertionError
 __________ test_dashboard_negative_offset_local_day_boundary_literal __________
 
-small_client = <starlette.testclient.TestClient object at 0x000002A74D07F5B0>
+small_client = <starlette.testclient.TestClient object at 0x0000028FE2F1A3E0>
 
     def test_dashboard_negative_offset_local_day_boundary_literal(small_client):
         # Site 2 is UTC-5.  Reading 10 at 04:59Z belongs to local 2026-01-01,
@@ -85,13 +85,13 @@ verifier/test_ack.py::test_single_ack_open_alarm_sets_acked_at_and_persists
 FAILED verifier/test_dashboard.py::test_dashboard_site1_literal_default_window
 FAILED verifier/test_dashboard.py::test_dashboard_site1_days_one_window_is_latest_local_day_only
 FAILED verifier/test_dashboard.py::test_dashboard_negative_offset_local_day_boundary_literal
-3 failed, 42 passed, 1 warning in 4.13s
+3 failed, 42 passed, 1 warning in 4.31s
 ----- backend verifier (pytest): exit 1 -----
 
 ===== pnpm install --frozen-lockfile =====
 + node pnpm install --frozen-lockfile
 Already up to date
-Done in 355ms using pnpm v11.28.5
+Done in 366ms using pnpm v11.28.5
 ----- pnpm install --frozen-lockfile: exit 0 -----
 
 ===== frontend verifier (vitest + jsdom) =====
@@ -99,18 +99,18 @@ Done in 355ms using pnpm v11.28.5
 
  RUN  v2.1.9 <repo>/frontend
 
- ✓ __verifier__/copy-labels.test.tsx (1 test) 59ms
- ✓ __verifier__/stale-response.test.tsx (1 test) 74ms
- ✓ __verifier__/search-debounce.test.tsx (1 test) 82ms
- ✓ __verifier__/initial-load.test.tsx (1 test) 134ms
- ✓ __verifier__/states.test.tsx (3 tests) 167ms
- ✓ __verifier__/batch-ack.test.tsx (2 tests) 168ms
- ✓ __verifier__/filters-pagination.test.tsx (1 test) 181ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 63ms
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 63ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 69ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 108ms
+ ✓ __verifier__/states.test.tsx (3 tests) 150ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 160ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 164ms
 
  Test Files  7 passed (7)
       Tests  10 passed (10)
-   Start at  18:10:53
-   Duration  1.58s (transform 166ms, setup 1.51s, collect 599ms, tests 865ms, environment 5.10s, prepare 849ms)
+   Start at  18:17:12
+   Duration  1.55s (transform 210ms, setup 1.58s, collect 647ms, tests 775ms, environment 4.99s, prepare 874ms)
 
 ----- frontend verifier (vitest + jsdom): exit 0 -----
 
@@ -131,13 +131,13 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.31 kB
 dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
 dist/assets/index-LbmsSKDE.js   147.69 kB │ gzip: 47.78 kB
-✓ built in 376ms
+✓ built in 375ms
 ----- frontend build: exit 0 -----
 
 ===== browser E2E verifier (Playwright + FastAPI subprocess) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
 ......                                                                   [100%]
-6 passed in 19.48s
+6 passed in 19.59s
 ----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
 
 ===== verifier summary =====
