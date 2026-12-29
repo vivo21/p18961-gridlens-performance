@@ -1,7 +1,0 @@
-﻿patch=solution\optimize.patch apply_check_exit=0 stat= 4 files changed, 360 insertions(+), 217 deletions(-)
-patch=alt\fix.patch apply_check_exit=0 stat= 4 files changed, 499 insertions(+), 295 deletions(-)
-patch=evidence\evasion\evade-1.patch apply_check_exit=0 stat= 4 files changed, 347 insertions(+), 217 deletions(-)
-patch=evidence\evasion\evade-2.patch apply_check_exit=0 stat= 4 files changed, 360 insertions(+), 217 deletions(-)
-patch=evidence\evasion\evade-3.patch apply_check_exit=0 stat= 4 files changed, 356 insertions(+), 211 deletions(-)
-patch=evidence\evasion\evade-4.patch apply_check_exit=0 stat= 4 files changed, 334 insertions(+), 207 deletions(-)
-patch=evidence\evasion\evade-5.patch apply_check_exit=0 stat= 4 files changed, 361 insertions(+), 217 deletions(-)
