@@ -362,6 +362,49 @@ def scale_open_ids(count: int) -> list[int]:
 
 
 # --------------------------------------------------------------------------
+# Browser E2E fixture: one site, two devices, 45 alarms (3 pages at page_size 20)
+# --------------------------------------------------------------------------
+E2E_ALARMS = 45
+
+
+def build_e2e_db(path: pathlib.Path) -> pathlib.Path:
+    conn = _create_schema(path)
+    conn.execute("INSERT INTO sites (id, name, region, tz_offset_minutes) VALUES (?, ?, ?, ?)", (1, "青岚光伏站", "华东", 480))
+    conn.executemany(
+        "INSERT INTO devices (id, site_id, serial, model, rated_kw) VALUES (?, ?, ?, ?, ?)",
+        [(1, 1, "SN-0001", "GLX-10K", 10), (2, 1, "SN-0002", "GLX-5K", 5)],
+    )
+    alarms = []
+    start = datetime(2026, 4, 1, 0, 0, 0, tzinfo=timezone.utc)
+    for i in range(1, E2E_ALARMS + 1):
+        device = 1 if i % 2 else 2
+        severity = ["critical", "warning", "info"][i % 3]
+        if i % 3 == 0:
+            status = "open"
+        elif i % 3 == 1:
+            status = "acked"
+        else:
+            status = "resolved"
+        if i % 5 == 0:
+            message = "逆变器温度过高"
+        elif i % 7 == 0:
+            message = "风机转速超限"
+        else:
+            message = "组串电流不平衡"
+        opened = start + timedelta(minutes=i)
+        acked_at = None if status == "open" else _iso(opened + timedelta(hours=1))
+        alarms.append((i, device, severity, f"E-{100 + i}", message, status, _iso(opened), acked_at))
+    conn.executemany(
+        "INSERT INTO alarms (id, device_id, severity, code, message, status, opened_at, acked_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        alarms,
+    )
+    conn.commit()
+    conn.close()
+    return path
+
+
+# --------------------------------------------------------------------------
 # Application helpers
 # --------------------------------------------------------------------------
 def load_create_app():
