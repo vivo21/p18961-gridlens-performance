@@ -1,0 +1,2 @@
+﻿manifest entries=99 tracked=99 checked=99 bad=0
+manifest-check=PASS

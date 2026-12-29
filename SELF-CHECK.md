@@ -17,7 +17,7 @@
 |---|---|---|---|
 | 1 | 任务说明 | `TASK.md`（数据模型、接口契约、性能预算、前端契约、验收方式） | 有 |
 | 2 | 初始 workspace（保留模块关系/依赖/业务数据/必要服务） | 干净仓库 `vivo21/p18961-gridlens-workspace` @ `workspace` 分支；review 分支基线 `backend/`、`frontend/`、`data/gridlens_demo.sqlite3`（2.65 MB，16 站/96 设备/69,120 读数/1,200 告警）、`scripts/seed_demo.py` | 有 |
-| 3 | 参考解 | `solution-ref` @ `2deb8b07…`、`alt-ref` @ `3d9b5428…`，补丁 `solution/optimize.patch`、`alt/fix.patch` | 有 |
+| 3 | 参考解 | `solution-ref` @ `4207d23b…`、`alt-ref` @ `f9aa454c…`，补丁 `solution/optimize.patch`、`alt/fix.patch` | 有 |
 | 4 | 验收标准或 verifier | `verifier/` 61 项（45 pytest + 10 Vitest + 6 E2E），`docs/VERIFIER-DESIGN.md` | 有 |
 | 5 | 来源可追溯、授权覆盖 AI 训练与评测并允许改写加工 | `SOURCES.md`、`LICENSE`（MIT）、git 历史与变体分支、`docs/BRANCHES.md` | 有 |
 | 6 | 不含真实生产数据、有效凭证、个人隐私、无权第三方内容 | 合成数据声明 + `scripts/content_gate.py` 扫描（`evidence/content-gate.txt`） | 有 |

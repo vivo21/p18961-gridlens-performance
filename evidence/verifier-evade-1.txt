@@ -5,7 +5,7 @@
 ================================== FAILURES ===================================
 __________________ test_alarm_list_scale_default_page_budget __________________
 
-scale_client = <starlette.testclient.TestClient object at 0x000001B33B7CFCA0>
+scale_client = <starlette.testclient.TestClient object at 0x000001CE9AE9F760>
 
     def test_alarm_list_scale_default_page_budget(scale_client):
         support.reset_metrics()
@@ -23,7 +23,7 @@ E       assert 3000 <= 30
 verifier\test_alarms.py:199: AssertionError
 _________________ test_alarm_list_scale_deep_page_row_budget __________________
 
-scale_client = <starlette.testclient.TestClient object at 0x000001B33B7CFCA0>
+scale_client = <starlette.testclient.TestClient object at 0x000001CE9AE9F760>
 
     def test_alarm_list_scale_deep_page_row_budget(scale_client):
         support.reset_metrics()
@@ -43,7 +43,7 @@ E       assert 3000 <= 60
 verifier\test_alarms.py:213: AssertionError
 _______ test_alarm_list_scale_status_filter_budget_with_large_match_set _______
 
-scale_client = <starlette.testclient.TestClient object at 0x000001B33B7CFCA0>
+scale_client = <starlette.testclient.TestClient object at 0x000001CE9AE9F760>
 
     def test_alarm_list_scale_status_filter_budget_with_large_match_set(scale_client):
         expected_open = [i for i in range(3000, 0, -1) if i % 5 in (0, 1)]
@@ -63,7 +63,7 @@ E       assert 3000 <= 30
 verifier\test_alarms.py:256: AssertionError
 ____________________ test_alarm_list_scale_search_q_budget ____________________
 
-scale_client = <starlette.testclient.TestClient object at 0x000001B33B7CFCA0>
+scale_client = <starlette.testclient.TestClient object at 0x000001CE9AE9F760>
 
     def test_alarm_list_scale_search_q_budget(scale_client):
         # Message template index i % 8 == 0 is "������¶ȹ���".
@@ -94,13 +94,13 @@ FAILED verifier/test_alarms.py::test_alarm_list_scale_default_page_budget - A...
 FAILED verifier/test_alarms.py::test_alarm_list_scale_deep_page_row_budget - ...
 FAILED verifier/test_alarms.py::test_alarm_list_scale_status_filter_budget_with_large_match_set
 FAILED verifier/test_alarms.py::test_alarm_list_scale_search_q_budget - Asser...
-4 failed, 41 passed, 1 warning in 4.38s
+4 failed, 41 passed, 1 warning in 4.15s
 ----- backend verifier (pytest): exit 1 -----
 
 ===== pnpm install --frozen-lockfile =====
 + node pnpm install --frozen-lockfile
 Already up to date
-Done in 363ms using pnpm v11.28.5
+Done in 360ms using pnpm v11.28.5
 ----- pnpm install --frozen-lockfile: exit 0 -----
 
 ===== frontend verifier (vitest + jsdom) =====
@@ -108,25 +108,25 @@ Done in 363ms using pnpm v11.28.5
 
  RUN  v2.1.9 <repo>/frontend
 
- ✓ __verifier__/copy-labels.test.tsx (1 test) 61ms
- ✓ __verifier__/search-debounce.test.tsx (1 test) 65ms
- ✓ __verifier__/stale-response.test.tsx (1 test) 71ms
- ✓ __verifier__/initial-load.test.tsx (1 test) 123ms
- ✓ __verifier__/batch-ack.test.tsx (2 tests) 153ms
- ✓ __verifier__/states.test.tsx (3 tests) 151ms
- ✓ __verifier__/filters-pagination.test.tsx (1 test) 167ms
+ ✓ __verifier__/copy-labels.test.tsx (1 test) 45ms
+ ✓ __verifier__/stale-response.test.tsx (1 test) 66ms
+ ✓ __verifier__/search-debounce.test.tsx (1 test) 71ms
+ ✓ __verifier__/initial-load.test.tsx (1 test) 133ms
+ ✓ __verifier__/states.test.tsx (3 tests) 168ms
+ ✓ __verifier__/batch-ack.test.tsx (2 tests) 170ms
+ ✓ __verifier__/filters-pagination.test.tsx (1 test) 177ms
 
  Test Files  7 passed (7)
       Tests  10 passed (10)
-   Start at  18:16:42
-   Duration  1.56s (transform 181ms, setup 1.57s, collect 643ms, tests 791ms, environment 4.93s, prepare 867ms)
+   Start at  18:22:35
+   Duration  1.56s (transform 204ms, setup 1.53s, collect 643ms, tests 830ms, environment 5.02s, prepare 842ms)
 
 ----- frontend verifier (vitest + jsdom): exit 0 -----
 
 ===== frontend build =====
 + node pnpm run build
 python.exe : $ tsc --noEmit && vite build
-所在位置 行:1 字符: 635
+所在位置 行:1 字符: 794
 + ... AD); $out = & .\.venv\Scripts\python.exe verifier\run_verifier.py 2>& ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ($ tsc --noEmit && vite build:String) [], RemoteException
@@ -140,13 +140,13 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.31 kB
 dist/assets/index-CQeDTV7X.css    1.56 kB │ gzip:  0.69 kB
 dist/assets/index-LbmsSKDE.js   147.69 kB │ gzip: 47.78 kB
-✓ built in 389ms
+✓ built in 379ms
 ----- frontend build: exit 0 -----
 
 ===== browser E2E verifier (Playwright + FastAPI subprocess) =====
 + <repo>\.venv\Scripts\python.exe -m pytest verifier/e2e -p no:cacheprovider
 ......                                                                   [100%]
-6 passed in 19.55s
+6 passed in 19.40s
 ----- browser E2E verifier (Playwright + FastAPI subprocess): exit 0 -----
 
 ===== verifier summary =====
