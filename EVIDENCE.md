@@ -127,10 +127,10 @@ ack-batch-50 | POST /api/alarms/ack (50 ids, 30 open) | status=200 | statements=
 
 ## 6. 全新 clone 与独立复跑
 
-在最终 `review-p18961` HEAD 上从 GitHub 匿名 clone 到空目录（`GIT_TERMINAL_PROMPT=0`），新建 venv 与 pnpm 依赖后：
+在 `review-p18961` 的 commit `3c44ec41c48cdde25618f500b6bbf67eb3166243`（应用代码、判分器、测试与依赖与最终 HEAD 完全相同；其后的提交只更新文档、证据、截图 manifest 与 `MANIFEST.sha256`）上从 GitHub 匿名 clone 到空目录（`GIT_TERMINAL_PROMPT=0`），新建 venv 与 pnpm 依赖后：
 基线按预期 53 通过 / 17 失败；依次 `git apply` `solution/optimize.patch`、`alt/fix.patch`、`ref3/optimize.patch` 后均为 70/70、exit 0。
 原始输出见 `evidence/fresh-clone-main.txt`、`evidence/fresh-clone-solution-patch.txt`、`evidence/fresh-clone-alt-patch.txt`、`evidence/fresh-clone-ref3-patch.txt`；
-本次最终 clone 使用的完整 commit SHA 记录在文件首行与任务交接 `selfcheck.md`。
+每个文件首行记录 clone commit `3c44ec4…`，最终 HEAD 上由执行方在任务交接 `selfcheck.md` 中再次复跑基线/参考解并给出原始输出。
 
 干净 workspace 仓库 `vivo21/p18961-gridlens-workspace` 的 `workspace` 分支（commit `c773ab53f2be3b3ada2336d052f34bceda5cf182`，单提交）匿名 clone 后：
 `pnpm install --frozen-lockfile` exit 0、`pnpm test` `Tests 1 passed (1)`、`pnpm build` exit 0、`backend/requirements.txt` 安装 exit 0；
