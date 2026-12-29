@@ -242,8 +242,23 @@ def test_alarm_list_scale_combined_filter_budget_and_oracle(scale_client):
     assert measured["rows"] <= 110, f"filtered list fetched {measured['rows']} rows (budget 110)"
 
 
+def test_alarm_list_scale_status_filter_budget_with_large_match_set(scale_client):
+    expected_open = [i for i in range(3000, 0, -1) if i % 5 in (0, 1)]
+    support.reset_metrics()
+    response = scale_client.get("/api/alarms", params={"status": "open", "page": 1, "page_size": 20})
+    measured = support.metrics()
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == len(expected_open) == 1200
+    assert [item["id"] for item in body["items"]] == expected_open[:20]
+    assert body["summary"] == {"open": 1200, "acked": 1200, "resolved": 600}
+    assert measured["statements"] <= 5, f"status-filtered list executed {measured['statements']} SQL statements (budget 5)"
+    assert measured["rows"] <= 30, f"status-filtered list fetched {measured['rows']} rows (budget 30)"
+
+
 def test_alarm_list_scale_search_q_budget(scale_client):
     # Message template index i % 8 == 0 is "逆变器温度过高".
+
     expected_total = sum(1 for i in range(1, 3001) if i % 8 == 0)
     expected_first = [i for i in range(3000, 0, -1) if i % 8 == 0][:20]
     support.reset_metrics()
